@@ -45,7 +45,7 @@ test("collection frontmatter rejects accidental private-log imports and missing 
 test("page configuration is independently editable and schema-validated", () => {
     const raw = readFileSync(new URL("../src/content/collections/pages/beer.yaml", import.meta.url), "utf8");
     const page = schemaExports.collectionPageSchema.parse(yaml.load(raw));
-    assert.equal(page.subtitle.zh, "我的赛博酒吧。");
+    assert.equal(page.subtitle.zh, "我的赛博酒馆");
 });
 
 test("unverified artwork and strengths are explicit rather than invented", () => {
