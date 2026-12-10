@@ -36,8 +36,9 @@ pnpm-debug.log*
 **/__pycache__/
 *.pyc
 
-# Blender source inputs, renders, and backups
-scripts/blender/assets/
+# Blender source inputs, renders, and backups (keep custom window matte)
+scripts/blender/assets/*
+!scripts/blender/assets/london_street_night.jpg
 scripts/blender/reference/
 scripts/blender/renders/
 *.blend[0-9]*
