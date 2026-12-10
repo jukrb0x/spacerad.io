@@ -101,7 +101,7 @@ test("pub overrides are strict and use a separately authored texture without the
     assert.deepEqual(resolvePubItems([]), { tap: [], fridge: [], board: [] });
 });
 
-test("the authored Beer Log resolves to six tap badges, four fridge labels, and two unbranded board drinks", () => {
+test("the authored Beer Log resolves to six tap badges, seven fridge labels, and three unbranded board drinks", () => {
     const folder = new URL("../src/content/collections/items/beer/", import.meta.url);
     const entries = readdirSync(folder)
         .filter((file) => file.endsWith(".md"))
@@ -113,8 +113,16 @@ test("the authored Beer Log resolves to six tap badges, four fridge labels, and 
         });
     const stations = resolvePubItems(entries);
     assert.equal(stations.tap.length, 6);
-    assert.equal(stations.fridge.length, 4);
-    assert.equal(stations.board.length, 2);
+    assert.equal(stations.fridge.length, 7);
+    assert.equal(stations.board.length, 3);
+    assert.deepEqual(
+        stations.fridge.slice(4).map(({ id }) => id),
+        ["asahi-super-dry-dry-crystal-35", "1664-rose", "tsingtao-1903-autumn"],
+    );
+    assert.deepEqual(
+        stations.board.map(({ id }) => id),
+        ["the-cow-pale-ale", "sangria-de-cava", "carlsberg-football-can"],
+    );
     assert(stations.tap.every(({ artwork, vessel }) => artwork && vessel === "tap"));
     assert(stations.fridge.every(({ artwork, vessel }) => artwork && vessel === "bottle"));
     assert(stations.board.every(({ artwork, vessel }) => !artwork && vessel === "glass"));
