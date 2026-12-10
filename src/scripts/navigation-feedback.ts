@@ -16,6 +16,7 @@ function paint(state?: string) {
     const panel = document.querySelector<HTMLElement>("[data-navigation-feedback]");
     for (const element of [brand, panel]) element?.removeAttribute("data-loading");
     if (state && mode) (mode === "brand" ? brand : panel)?.setAttribute("data-loading", state);
+    if (!state || state === "settled") panel?.removeAttribute("data-loading-collection");
     const status = document.querySelector("[data-navigation-status]");
     if (status) status.textContent = state === "active" ? (document.documentElement.dataset.uiLanguage === "zh" ? "加载中" : "Loading") : "";
 }
@@ -58,8 +59,14 @@ document.addEventListener("astro:before-preparation", (event) => {
     if (navigation.from.pathname === navigation.to.pathname && navigation.from.search === navigation.to.search && navigation.to.hash) return;
     mode = navigation.sourceElement?.closest(".site-brand") ? "brand" : "page";
     started = performance.now();
-    if (mode === "brand") paint("active");
-    else revealTimer = setTimeout(() => paint("active"), 300);
+    if (mode === "brand") {
+        paint("active");
+    } else {
+        if (document.documentElement.dataset.collection === "beer") {
+            document.querySelector("[data-navigation-feedback]")?.setAttribute("data-loading-collection", "beer");
+        }
+        revealTimer = setTimeout(() => paint("active"), 300);
+    }
     navigation.signal.addEventListener(
         "abort",
         () => {

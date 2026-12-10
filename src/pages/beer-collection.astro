@@ -1,11 +1,115 @@
 ---
-import { getCollection, getEntry } from "astro:content";
-import CollectionPage from "../components/collections/CollectionPage.astro";
+import { getCollection, getEntry, render } from "astro:content";
+import BaseHead from "../components/BaseHead.astro";
+import BeerPubShowcase from "../components/collections/BeerPubShowcase";
+import Header from "../components/Header.astro";
+import { resolvePubItems } from "../lib/pub/resolvePubItems";
+
+export const prerender = true;
 
 const page = await getEntry("collectionPages", "beer");
 if (!page) throw new Error("Missing Beer Log collection configuration");
 const entries = (await getCollection("collectionItems", (entry) => entry.data.collection === "beer")).sort(
     (a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id),
 );
+const notes = await Promise.all(entries.filter(({ body }) => body?.trim()).map(async (entry) => ({ entry, ...(await render(entry)) })));
 ---
-<CollectionPage collectionId="beer" page={page.data} entries={entries} />
+<!doctype html>
+<html lang="en" class="collection-root" data-collection="beer">
+    <head>
+        <BaseHead title={`${page.data.title.en} — Space Radio`} description={page.data.subtitle.en} image="/beer-log-social.png" />
+        <meta data-pagefind-meta="title[content]" content={page.data.title.en} />
+    </head>
+    <body>
+        <Header />
+        <main id="main-content" tabindex="-1" class="pub-page">
+            <div class="sr-only" data-pagefind-body>
+                <h1 data-i18n-en={page.data.title.en} data-i18n-zh={page.data.title.zh}>{page.data.title.en}</h1>
+                <p data-i18n-en={page.data.subtitle.en} data-i18n-zh={page.data.subtitle.zh}>{page.data.subtitle.en}</p>
+            </div>
+            <noscript><p>Enable JavaScript to visit the 3D pub. / 请启用 JavaScript 以访问 3D 酒馆。</p></noscript>
+            <div id="pub-tasting-notes" data-pub-notes-source hidden>
+                {notes.map(({ entry, Content }) => (
+                    <template data-pub-note={entry.id}><div lang={entry.data.noteLanguage}><Content /></div></template>
+                ))}
+            </div>
+            <BeerPubShowcase client:only="react" items={resolvePubItems(entries)} sourceNote={page.data.sourceNote}>
+                <p slot="fallback" role="status" data-i18n-en="Opening the pub…" data-i18n-zh="正在打开酒馆…">Opening the pub…</p>
+            </BeerPubShowcase>
+        </main>
+    </body>
+</html>
+
+<style is:global>
+    html[data-collection="beer"] .pub-page {
+        display: grid;
+        min-height: 60dvh;
+        place-items: center;
+        text-align: center;
+    }
+    html[data-collection="beer"][data-pub-immersive="true"],
+    html[data-collection="beer"][data-pub-immersive="true"] body {
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+    html[data-collection="beer"][data-pub-immersive="true"] {
+        scrollbar-gutter: auto;
+    }
+    html[data-collection="beer"][data-pub-immersive="true"] [data-reading-progress] {
+        display: none;
+    }
+    html[data-collection="beer"] :is(.collections-nav__links, .nav-drawer, .search-dialog),
+    html[data-collection="beer"][data-pub-immersive="true"] header.site-header[data-header] {
+        --color-text-primary: #f2f2f0;
+        --color-text-secondary: #f2f2f0;
+        --color-text-muted: rgb(242 242 240 / 68%);
+        --color-link: #f2f2f0;
+        --color-link-hover: #fff;
+        --color-on-structure: #f2f2f0;
+        --color-structure: #262627;
+        --color-bg-page: #0b0b0c;
+        --color-border-soft: rgb(242 242 240 / 14%);
+        color-scheme: dark;
+    }
+    html[data-collection="beer"] :is(.nav-drawer, .search-dialog) {
+        --color-bg-surface: var(--color-bg-page);
+        --color-border: var(--color-border-soft);
+        --color-border-subtle: var(--color-border-soft);
+        --color-border-strong: rgb(242 242 240 / 26%);
+        --color-accent: var(--color-link);
+        --color-accent-soft: var(--color-text-muted);
+        --color-accent-tint-8: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    }
+    html[data-collection="beer"][data-pub-immersive="true"] header.site-header[data-header] {
+        position: fixed;
+        inset: 0 0 auto;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: env(safe-area-inset-top) max(var(--page-gutter), env(safe-area-inset-right)) 0 max(var(--page-gutter), env(safe-area-inset-left));
+        z-index: var(--z-sticky);
+        background: linear-gradient(to bottom, rgb(8 8 9 / 82%), rgb(8 8 9 / 52%) 54%, transparent);
+        isolation: isolate;
+        opacity: 1;
+        visibility: visible;
+        transition: none !important;
+        transform: translate3d(0, 0, 0) !important;
+        will-change: transform;
+        backface-visibility: hidden;
+    }
+    html[data-collection="beer"][data-pub-immersive="true"] .site-header::before {
+        display: none;
+    }
+    html[data-collection="beer"][data-pub-immersive="true"] .site-header .site-header__inner {
+        position: relative;
+        width: 100%;
+        max-width: var(--layout-max-width);
+        margin-inline: auto;
+        padding-inline: 0;
+        background: transparent;
+        visibility: visible;
+        pointer-events: auto;
+        transform: none;
+        transition: none;
+    }
+</style>

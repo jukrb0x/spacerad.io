@@ -25,6 +25,7 @@ function fixture() {
     const document = Object.assign(new EventTarget(), {
         activeElement: null,
         documentElement: {
+            dataset: {},
             style: { setProperty: (key, value) => rootPaint.set(key, value) },
             scrollHeight: 5000,
         },
@@ -111,7 +112,11 @@ function fixture() {
             flush();
         },
         hidden: () => header.attributes.has("data-nav-hidden"),
+        floating: () => header.attributes.has("data-nav-floating"),
         inert: () => navigation.inert,
+        immerse() {
+            document.documentElement.dataset.pubImmersive = "true";
+        },
         swap() {
             const previous = header;
             document.dispatchEvent(new Event("astro:before-swap"));
@@ -122,6 +127,21 @@ function fixture() {
         },
     };
 }
+
+test("immersive pub navigation stays visible and interactive on scroll", () => {
+    const f = fixture();
+    f.scroll(200);
+    assert.equal(f.hidden(), true);
+    assert.equal(f.inert(), true);
+    f.immerse();
+    f.scroll(250);
+    assert.equal(f.hidden(), false);
+    assert.equal(f.floating(), false);
+    assert.equal(f.inert(), false);
+    f.scroll(400);
+    assert.equal(f.hidden(), false);
+    assert.equal(f.floating(), false);
+});
 
 test("footer edge color clears when its final row reaches the bottom browser edge", () => {
     const f = fixture();

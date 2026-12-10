@@ -12,7 +12,7 @@ Personal blog based on Astro. Still working in progress, documents will come lat
 - Migrate comment system to Remark42
 
 ### Stack
-1. Astro and Vue
+1. Astro and React
 2. UnoCSS + SCSS
 3. Cloudflare Pages
 4. MDX

@@ -8,7 +8,7 @@ test("footer canvas tint follows the document bottom and clears as its links lea
     try {
         for (const width of [390, 1440]) {
             for (const theme of ["light", "dark"]) {
-                for (const path of ["/posts", "/beer-collection"]) {
+                for (const path of ["/posts", "/tags"]) {
                     const page = await browser.newPage({ viewport: { width, height: 844 }, colorScheme: theme, reducedMotion: "reduce" });
                     await page.goto(new URL(path, baseURL).href);
                     await page.evaluate(() => document.fonts.ready);

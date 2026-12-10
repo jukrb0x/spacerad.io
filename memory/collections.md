@@ -33,6 +33,23 @@ Do not import raw Notion records. Drinking dates, venues, coordinates and travel
 history are excluded, including hidden frontend data. The strict schema rejects
 unknown frontmatter keys; authors must also keep private information out of prose.
 
+## Beer Log pub
+
+Beer Log is a full-viewport 3D pub with a floating site header. The route
+prerenders its title and description for Pagefind and loads the Three.js engine
+as the pub opens. The room uses a Cycles diffuse lightmap and a pub-specific
+reflection environment. Reduced motion removes camera sway and inertial spin
+and makes camera and door changes immediate. WebGL or asset failure shows a
+bilingual status message. Leaving the route disposes the scene and clears the
+immersive root attribute.
+
+An optional `pub` block on an item can set its `station`, `vessel`, local label
+`texture`, `bodyColor`, `accentColor`, `liquidColor`, or `canSize`. Badge art
+defaults to the tap line, other art to the fridge, and drinks without artwork to
+the house board. Crop metadata frames the verified artwork on its tap lens.
+The tap line, cooler, and chalkboard page at six, four, and four drinks
+respectively. See [the pub architecture](../docs/beer-pub-3d-architecture.md).
+
 ## Other collections
 
 Add a YAML page record, a folder of Markdown entries with a matching `collection`
@@ -44,16 +61,13 @@ need a different image treatment while retaining the same content contract.
 
 ## Verification
 
-`node --test tests/collection-content.test.mjs` validates current bilingual data,
-local asset references, empty current personal notes and rejected private fields.
-Browser checks cover desktop hover across the dropdown gap, Escape, touch,
-preferred language persistence, translated details and SPA navigation.
+`node --test tests/collection-content.test.mjs tests/pub-items.test.mjs` validates
+the bilingual data, artwork references, public schema, and pub station mapping.
+Browser checks cover viewport sizing, reduced motion, WebGL fallback, live
+language changes, and station and drink focus on touch and keyboard. Inspect
+opens a floating card on desktop and a bottom sheet on phones. Escape moves
+back one level and restores focus to the drink or station button.
 
-On narrow screens the detail dialog rises from below the viewport. Closing it
-reverses that same animation from its current position, including when dismissed
-mid-entrance. Its backdrop tint follows the visible sheet height so Safari's
-lower browser chrome matches the panel; reduced motion closes immediately.
+The current data contains 11 beers and Sangria de cava. Missing verified artwork places the drink on the house board as text. Missing ABV is explicitly unconfirmed. Leave sources empty when no public reference is available. Brand artwork is distinct from a verified product tap badge.
 
-The current data contains 11 Beer Log entries and Sangria de cava. Only the drink identity was extracted from the separate Sangria record; private receipt context is excluded. Missing verified artwork renders as an ordinary text tile, never a fabricated logo. Missing ABV is explicitly unconfirmed. Sources may be empty when only the private log supports the identity; private Notion URLs are not published. Brand artwork is distinct from a verified product tap badge.
-
-Artwork follow-up: Flight Mode uses a round CSS crop of Big Smoke’s official tap photograph. Optional crop `height` preserves a non-square source aspect ratio; cropped images request enough source pixels for a legible badge. Stella, Estrella Galicia and Turia use fuller label artwork with attribution links. The Cow Pale Ale and Sangria remain text-only because no matching product mark is verified. Header tools are search, language, theme, with 44px hit targets and 4px gaps.
+Artwork follow-up: Flight Mode uses a round crop of Big Smoke’s official tap photograph. Optional crop `height` preserves a non-square source aspect ratio; the canvas preserves the supplied crop on the tap badge. Stella, Estrella Galicia and Turia use fuller label artwork with attribution links. The Cow Pale Ale and Sangria remain text-only because no matching product mark is verified. Header tools are search, language, theme, with 44px hit targets and 4px gaps.

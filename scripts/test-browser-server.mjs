@@ -3,6 +3,7 @@ import { channelFixturePlugin } from "../tests/helpers/channel-fixture.mjs";
 
 // Use a file entry point so Node's --input-type flag is never inherited by workers.
 await dev({
+    devToolbar: { enabled: false },
     server: { host: "127.0.0.1", port: 4321 },
     integrations: [
         {

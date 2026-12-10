@@ -91,6 +91,15 @@ function measureNavigation() {
 function updateHeader() {
     frame = undefined;
     if (!header || !navigation) return;
+    if (document.documentElement.dataset.pubImmersive === "true") {
+        floating = false;
+        hidden = false;
+        header.removeAttribute("data-nav-floating");
+        header.removeAttribute("data-nav-hidden");
+        header.removeAttribute("data-nav-ready");
+        navigation.inert = false;
+        return;
+    }
     const scrollY = Math.max(0, window.scrollY);
     updateCanvasPaint(scrollY);
     updateFooterPaint(scrollY);

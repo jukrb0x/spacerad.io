@@ -7,7 +7,7 @@
 ```
 src/
 ├── assets/              # Static images/fonts (processed by Astro build pipeline)
-├── components/          # Astro & Vue components
+├── components/          # Astro & React components
 │   ├── channel/         # Telegram channel UI
 │   │   ├── ChannelSidebar.astro
 │   │   ├── PostCard.astro
@@ -268,22 +268,11 @@ previews only and are not part of the project.
 
 `/beer-collection` is a public Astro page at `src/pages/beer-collection.astro`. Its route
 loads `collectionPages` YAML metadata and `collectionItems` Markdown records,
-then renders `components/collections/CollectionPage.astro`. See
-[collections.md](collections.md) for editing data and adding future collections.
-The title is Beer Log; its subtitle explicitly identifies beers the author has
-tried. Product summaries are sourced and separate from optional authored notes.
-
-The shared template preserves the site header, heading width and typography.
-Four square tiles on desktop, three on tablets, and two on phones use 6px gutters.
-Fine-pointer hover/focus reveals identifying facts; click opens the sourced
-entry, with a bottom panel on mobile. Escape, focus restoration, reduced motion
-and SPA cleanup use the existing dialog/scroll-lock conventions. Collection
-palette overrides are scoped to `html.collection-root`. Pointer input suppresses
-WebKit's focus frames on the dialog close control and collection main; keyboard
-activation retains visible focus. The mobile panel measures its rendered height
-for a backdrop color stop hidden behind the panel, allowing Safari's lower browser
-pocket to sample the panel color. The opaque panel rises 12px over 420ms while the
-backdrop fades in; reduced-motion preferences skip both animations.
+then renders the full-viewport BeerPubShowcase island and server-rendered Pagefind
+metadata. PubEngine owns the Blender scene, camera, and renderer. The React island
+owns the station and drink controls and the language subscription. It clears
+the immersive root attribute before a route swap. See
+[collections.md](collections.md) for content and future collection templates.
 
 CollectionsNav is available in production. Desktop
 pointer hover opens the disclosure, a short close delay and pointer bridge keep

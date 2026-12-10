@@ -1,10 +1,11 @@
 {
     "extends": "astro/tsconfigs/strict",
     "include": [".astro/types.d.ts", "**/*"],
-    "exclude": ["dist"],
+    "exclude": ["dist", "scripts/blender/renders"],
     "compilerOptions": {
         "strictNullChecks": true,
-        "jsx": "preserve",
+        "jsx": "react-jsx",
+        "jsxImportSource": "react",
         "plugins": [
             {
                 "name": "@astrojs/ts-plugin"

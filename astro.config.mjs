@@ -2,8 +2,8 @@
 
 import cloudflare from "@astrojs/cloudflare";
 import mdx from "@astrojs/mdx";
+import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
-import vue from "@astrojs/vue";
 import { defineConfig } from "astro/config";
 import icon from "astro-icon";
 import pagefind from "astro-pagefind";
@@ -93,7 +93,7 @@ export default defineConfig({
             },
         }),
         pagefind(),
-        vue(),
+        react(),
     ],
 
     markdown: {

@@ -4,6 +4,8 @@ order: 11
 title: Märzen
 maker: Turia
 image: ../../../../assets/beer-preview/badges/turia-label.png
+pub:
+  station: fridge
 imageLabel:
   en: Märzen brand mark
   zh: Märzen 品牌标志

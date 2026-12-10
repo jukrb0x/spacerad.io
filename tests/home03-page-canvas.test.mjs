@@ -29,6 +29,13 @@ test("browser canvas matches the page wash through theme changes and Beer Log SP
                 await page.waitForFunction(() => document.querySelector("[data-theme-toggle]")?.dataset.themeBound === "true");
                 assert.equal(await page.evaluate(() => window.__canvasDocument === document), true, "navigation must use ClientRouter");
             }
+            if (path === "/beer-collection") {
+                await page.locator('html[data-pub-immersive="true"] .beer-pub__stage[data-ready="true"]').waitFor();
+                assert.equal(await page.evaluate(() => scrollY), 0);
+                assert.equal(await page.locator(".site-footer").count(), 0);
+                continue;
+            }
+            assert.equal(await page.locator("html").getAttribute("data-pub-immersive"), null);
             for (const theme of ["light", "dark"]) {
                 for (let attempt = 0; attempt < 3 && (await page.locator("html").getAttribute("data-theme-mode")) !== theme; attempt++) {
                     await page.locator("[data-theme-toggle]").first().click();
@@ -109,6 +116,7 @@ test("browser canvas matches the page wash through theme changes and Beer Log SP
                     const previous = await page.locator("html").evaluate((el) => getComputedStyle(el).backgroundColor);
                     await page.locator("[data-nav-toggle]").click();
                     await page.locator("dialog[data-nav-overlay][open]").waitFor();
+                    await waitForPageAnimations(page);
                     const menu = await page.locator("[data-nav-drawer]").evaluate((el) => ({
                         panel: getComputedStyle(el).backgroundColor,
                         filter: getComputedStyle(el).backdropFilter,

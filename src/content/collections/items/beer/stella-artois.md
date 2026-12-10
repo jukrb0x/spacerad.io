@@ -4,6 +4,8 @@ order: 9
 title: Stella Artois
 maker: Stella Artois
 image: ../../../../assets/beer-preview/badges/stella-label.png
+pub:
+  station: fridge
 imageLabel:
   en: Stella Artois brand mark
   zh: Stella Artois 品牌标志

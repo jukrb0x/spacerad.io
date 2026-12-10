@@ -4,6 +4,8 @@ order: 8
 title: Estrella Galicia
 maker: Estrella Galicia
 image: ../../../../assets/beer-preview/badges/estrella-label.png
+pub:
+  station: fridge
 crop:
   scale: 1.548
   left: -26.4

@@ -14,8 +14,8 @@
 | `@astrojs/mdx` | ^4.3.13 | MDX support |
 | `@astrojs/rss` | ^4.0.15 | RSS feed generation |
 | `@astrojs/sitemap` | ^3.7.0 | Sitemap generation |
-| `@astrojs/vue` | ^5.1.4 | Vue 3 component support |
-| `vue` | ^3.5.27 | Vue 3 runtime |
+| `@astrojs/react` | ^4.4.2 | React 19 component support |
+| `react`, `react-dom` | ^19.3.1 | React 19 runtime |
 
 ### Styling
 | Package | Version | Purpose |
@@ -86,7 +86,7 @@
 3. UnoCSS (with automatic reset injection)
 4. Astro Icon (Remix Icons `ri`, Simple Icons `folo`)
 5. Pagefind (full-text search)
-6. Vue 3
+6. React 19
 
 ### SPA Navigation (Client Router)
 - `<ClientRouter />` from `astro:transitions` imported in `BaseHead.astro`

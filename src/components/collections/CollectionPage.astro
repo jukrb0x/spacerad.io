@@ -26,7 +26,8 @@ const items = await Promise.all(entries.map(async (entry) => ({ entry, ...(await
                 <h1 data-i18n-en={page.title.en} data-i18n-zh={page.title.zh}>{page.title.en}</h1>
                 <p data-i18n-en={page.subtitle.en} data-i18n-zh={page.subtitle.zh}>{page.subtitle.en}</p>
             </div>
-            <ul class="collection-grid">
+            <slot name="presentation" />
+            <ul id="collection-list" class="collection-grid">
 
                 {items.map(({ entry, Content }, index) => { const item = entry.data; const itemId = `collection-${entry.id.replaceAll("/", "-")}`; return (
                     <li>
@@ -141,6 +142,7 @@ const items = await Promise.all(entries.map(async (entry) => ({ entry, ...(await
     :global(html[data-collection="beer"]) { --page-wash-ink: #766249; --page-wash-strength: 6%; }
     :global(html[data-collection="beer"][data-theme="dark"]) { --page-wash-ink: #3b3020; --page-wash-strength: 14%; }
     .collection-grid { list-style: none; padding: 0; margin: 28px 12px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .collection-grid[hidden] { display: none; }
     .collection-tile { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; isolation: isolate; padding: 0; border: 0; border-radius: 0; background: var(--collection-tile); color: var(--color-text-primary); text-align: left; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     .collection-tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgb(24 23 20 / .94), rgb(24 23 20 / .35)); opacity: 0; transition: opacity 280ms ease; }
     .collection-tile:focus-visible, .collection-detail__close:focus-visible { outline: 2px solid var(--color-link); outline-offset: 4px; }

@@ -50,7 +50,7 @@ function fixture(navigationHeight = 70, profileHeight = 90, headerInset = 0) {
     };
     const document = Object.assign(new EventTarget(), {
         activeElement: null,
-        documentElement: { style, scrollHeight: 3000 },
+        documentElement: { dataset: {}, style, scrollHeight: 3000 },
         querySelector: (selector) => (selector === "[data-header]" ? header : selector === "dialog[open]" && dialogOpen ? {} : null),
     });
     const context = createContext({

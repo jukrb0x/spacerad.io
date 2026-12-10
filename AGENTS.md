@@ -1,6 +1,6 @@
 # spacerad.io
 
-Personal blog by Jabriel. Astro 5 + UnoCSS + SCSS + Vue 3, deployed on Cloudflare Pages.
+Personal blog by Jabriel. Astro 5 + UnoCSS + SCSS + React 19, deployed on Cloudflare Pages.
 
 ## Quick Reference
 

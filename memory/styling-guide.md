@@ -119,7 +119,7 @@ transition($key)  // -> var(--transition-#{$key})
 - **CSS classes:** BEM-inspired — `.component__element--modifier`
 - **State:** data attributes — `[data-theme]`, `[data-header]`, `[data-tone]`, `[data-like-button]`
 - **CSS variables:** `--category-name` — e.g. `--color-bg-surface`, `--font-size-lg`
-- **Files:** kebab-case for files, PascalCase for Astro/Vue components
+- **Files:** kebab-case for files, PascalCase for Astro and React components
 
 ---
 
@@ -260,17 +260,14 @@ The nav panel's opaque background also makes its former backdrop blur redundant;
 the editorial override removes that extra compositing filter. This does not claim
 to change Safari's native toolbar transparency or extend dialog content under it.
 
-Beer Log passes `collectionId="beer"` to CollectionPage, setting
-`html[data-collection="beer"]`. Only that root overrides `--page-wash-ink` and
-`--page-wash-strength`: warm gray-brown `#766249` at 6% in light mode, deep brown
-`#3b3020` at 14% in dark mode. The shared gradient falls back to `--color-structure`
-on other pages and collections; the 170px fade and header paint alignment remain
-unchanged. The structure/brand color itself is never overridden.
+Beer Log sets `html[data-collection="beer"]`. Its 3D island adds
+`data-pub-immersive="true"` while the scene owns the viewport. The immersive
+header uses a translucent dark gradient with light controls. The navigation
+drawer and search use the same dark palette on this route.
 
 The footer has a full-width upward wash painted by an absolute `body::after`
 behind content, using the same page-wash ink and page-base tokens. It fades over
-110px at 5% strength on desktop, and 80px at 4% on mobile. Beer Log retains its
-warm ink, with 8% desktop / 6% mobile strength in dark mode. The footer wash tokens
+110px at 5% strength on desktop, and 80px at 4% on mobile. The footer wash tokens
 live on `html` so the canvas can use them while `body::after` inherits them.
 On mobile, the same scroll RAF adds the footer ink to the solid canvas over the
 last 24px of scrolling (the footer's bottom padding). The tint reaches full

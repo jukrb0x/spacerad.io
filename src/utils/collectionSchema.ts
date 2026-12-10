@@ -37,5 +37,17 @@ export const collectionItemSchema = (image: ImageFunction) =>
             summary: text,
             sources: z.array(z.object({ label: text, url: z.string().url() }).strict()).default([]),
             noteLanguage: z.enum(["en", "zh"]).default("zh"),
+            pub: z
+                .object({
+                    station: z.enum(["tap", "fridge", "board"]).optional(),
+                    vessel: z.enum(["tap", "bottle", "can", "glass"]).optional(),
+                    texture: image().optional(),
+                    bodyColor: z.string().optional(),
+                    accentColor: z.string().optional(),
+                    liquidColor: z.string().optional(),
+                    canSize: z.enum(["330ml", "440ml", "500ml"]).optional(),
+                })
+                .strict()
+                .optional(),
         })
         .strict();

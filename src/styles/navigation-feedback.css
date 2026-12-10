@@ -101,6 +101,16 @@
     height: 22px;
     color: var(--color-link);
 }
+html[data-collection="beer"] .navigation-feedback,
+.navigation-feedback[data-loading-collection="beer"] {
+    --color-link: #f2f2f0;
+
+    &::before {
+        background: linear-gradient(to bottom, rgb(8 8 9 / 0.86), rgb(8 8 9 / 0.52) 54%, transparent);
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+    }
+}
 .navigation-feedback[data-loading="active"] .navigation-feedback__spinner {
     animation: navigation-spin 850ms linear infinite;
 }
