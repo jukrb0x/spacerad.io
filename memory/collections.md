@@ -1,6 +1,6 @@
 # Collections: templates and authored data
 
-Jabriel's Pub is published at `/beer-collection` through `src/pages/beer-collection.astro`.
+Jabriel's Pub is published at `/pub` through `src/pages/pub.astro`.
 Its route loads content and sorts entries. Collections navigation is available in
 production on desktop and mobile; the page heading is indexed by Pagefind.
 

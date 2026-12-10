@@ -1,6 +1,6 @@
 # Jabriel's Pub architecture
 
-`/beer-collection` prerenders the pub title, description, and any published
+`/pub` prerenders the pub title, description, and any published
 tasting notes. Its React island loads Three.js when the pub opens. The room
 fills the viewport below the floating site header.
 

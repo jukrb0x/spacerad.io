@@ -7,7 +7,7 @@ test("Jabriel's Pub uses the whole viewport beneath the floating header", async 
     const browser = await chromium.launch(launchOptions);
     try {
         const page = await browser.newPage({ viewport: { width: 1164, height: 900 }, locale: "en-GB", reducedMotion: "reduce" });
-        await page.goto(new URL("/beer-collection", baseURL).href);
+        await page.goto(new URL("/pub", baseURL).href);
         const stage = page.locator('html[data-pub-immersive="true"] .beer-pub__stage[data-ready="true"]');
         await stage.waitFor();
         assert.equal(await page.locator("main h1").textContent(), "Jabriel's Pub");
@@ -44,7 +44,7 @@ test("WebGL context failure leaves the Jabriel's Pub title and static status", a
                 return type === "webgl2" ? null : getContext.call(this, type, ...args);
             };
         });
-        await page.goto(new URL("/beer-collection", baseURL).href);
+        await page.goto(new URL("/pub", baseURL).href);
         await page.getByText("The 3D pub couldn’t open. Reload to try again.").waitFor();
         assert.equal(await page.locator("html").getAttribute("data-pub-immersive"), null);
         assert.equal(await page.locator("main h1").textContent(), "Jabriel's Pub");

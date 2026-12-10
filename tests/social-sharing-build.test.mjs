@@ -42,8 +42,8 @@ test("articles retain their own cover or article fallback without default-card d
 });
 
 test("Jabriel's Pub advertises its 3D pub cover", async () => {
-    const meta = await head("beer-collection/");
-    const $ = load(await readFile("dist/beer-collection/index.html", "utf8"));
+    const meta = await head("pub/");
+    const $ = load(await readFile("dist/pub/index.html", "utf8"));
     const title = "Jabriel's Pub — Space Radio";
     const description = "Beers I've tried, and a few other drinks.";
     assert.equal($("title").text(), title);

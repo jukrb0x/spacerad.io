@@ -17,7 +17,7 @@ test("browser canvas matches the page wash through theme changes and Jabriel's P
         await page.evaluate(() => {
             window.__canvasDocument = document;
         });
-        for (const path of ["/", "/beer-collection", "/"]) {
+        for (const path of ["/", "/pub", "/"]) {
             if (new URL(page.url()).pathname !== path) {
                 await page.evaluate((href) => {
                     const link = document.createElement("a");
@@ -29,7 +29,7 @@ test("browser canvas matches the page wash through theme changes and Jabriel's P
                 await page.waitForFunction(() => document.querySelector("[data-theme-toggle]")?.dataset.themeBound === "true");
                 assert.equal(await page.evaluate(() => window.__canvasDocument === document), true, "navigation must use ClientRouter");
             }
-            if (path === "/beer-collection") {
+            if (path === "/pub") {
                 await page.locator('html[data-pub-immersive="true"] .beer-pub__stage[data-ready="true"]').waitFor();
                 assert.equal(await page.evaluate(() => scrollY), 0);
                 assert.equal(await page.locator(".site-footer").count(), 0);

@@ -266,7 +266,7 @@ previews only and are not part of the project.
 
 ### Jabriel's Pub
 
-`/beer-collection` is a public Astro page at `src/pages/beer-collection.astro`. Its route
+`/pub` is a public Astro page at `src/pages/pub.astro`. Its route
 loads `collectionPages` YAML metadata and `collectionItems` Markdown records,
 then renders the full-viewport BeerPubShowcase island and server-rendered Pagefind
 metadata. PubEngine owns the Blender scene, camera, and renderer. The React island

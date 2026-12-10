@@ -34,7 +34,7 @@ Never force WASD or free-roam walking for a web showcase. Use a 3-level camera-g
 
 ## 3. Accessibility, Reduced Motion & Fallback
 
-- **3D-first showcase routes**: A dedicated 3D showcase page (such as `/beer-collection`) can be 100% 3D full-viewport with no 2D mode switcher; keep semantic headings/metadata accessible for Pagefind and screen readers, plus keyboard/button navigation alongside 3D raycasting.
+- **3D-first showcase routes**: A dedicated 3D showcase page (such as `/pub`) can be 100% 3D full-viewport with no 2D mode switcher; keep semantic headings/metadata accessible for Pagefind and screen readers, plus keyboard/button navigation alongside 3D raycasting.
 - **Reduced motion stays in 3D**: Under `prefers-reduced-motion: reduce`, keep the 3D showcase active and disable pointer parallax, ambient particle drift, and long camera easing rather than forcing users out of the scene.
 - **Graceful WebGL fallback**: Only show a clean static fallback message when WebGL context creation genuinely fails. Never leave an unexplained blank canvas.
 - **Bilingual parity (`en` / `zh`)**: All station labels, exit buttons, and item detail sheets must respond live to the site's language toggle (`data-i18n-*` / `data-ui-language`).

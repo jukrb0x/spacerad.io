@@ -706,7 +706,7 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
                                                 <footer className="beer-pub__sources">
                                                     <p className="beer-pub__source-note">{sourceNote[language]}</p>
                                                     {inspected.sources.map(({ url, label }) => (
-                                                        <a key={url} href={url} target="_blank" rel="noreferrer">
+                                                        <a key={`${url}:${label.en}`} href={url} target="_blank" rel="noreferrer">
                                                             {label[language].replace(/\s*↗$/, "")} <PubIcon name="external" />
                                                         </a>
                                                     ))}

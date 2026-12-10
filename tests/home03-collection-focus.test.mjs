@@ -7,7 +7,7 @@ test("Jabriel's Pub supports touch and keyboard station navigation with reduced 
     const browser = await webkit.launch(launchOptions);
     try {
         const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
-        await page.goto(new URL("/beer-collection", baseURL).href);
+        await page.goto(new URL("/pub", baseURL).href);
         await page.locator('html[data-pub-immersive="true"]').waitFor();
         const fridge = page.locator('[data-pub-station="fridge"]');
         await fridge.tap();

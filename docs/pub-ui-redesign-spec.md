@@ -1,6 +1,6 @@
 # Beer Log Pub UI redesign spec
 
-This design exploration records proposed controls for the 3D pub at `/beer-collection`. See the [pub architecture](beer-pub-3d-architecture.md) for the shipped behavior and [BeerPubShowcase.tsx](../src/components/collections/BeerPubShowcase.tsx) for the implementation.
+This design exploration records proposed controls for the 3D pub at `/pub`. See the [pub architecture](beer-pub-3d-architecture.md) for the shipped behavior and [BeerPubShowcase.tsx](../src/components/collections/BeerPubShowcase.tsx) for the implementation.
 
 ## 1. What makes AAA UI expensive, and what makes it cosplay
 
