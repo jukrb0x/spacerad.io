@@ -3,7 +3,7 @@ import test from "node:test";
 import { webkit } from "playwright";
 import { baseURL, launchOptions } from "./helpers/browser.mjs";
 
-test("Beer Log supports touch and keyboard station navigation with reduced motion", async () => {
+test("Jabriel's Pub supports touch and keyboard station navigation with reduced motion", async () => {
     const browser = await webkit.launch(launchOptions);
     try {
         const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });

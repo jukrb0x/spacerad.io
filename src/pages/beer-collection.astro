@@ -8,7 +8,7 @@ import { resolvePubItems } from "../lib/pub/resolvePubItems";
 export const prerender = true;
 
 const page = await getEntry("collectionPages", "beer");
-if (!page) throw new Error("Missing Beer Log collection configuration");
+if (!page) throw new Error("Missing beer collection configuration");
 const entries = (await getCollection("collectionItems", (entry) => entry.data.collection === "beer")).sort(
     (a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id),
 );
@@ -17,7 +17,7 @@ const notes = await Promise.all(entries.filter(({ body }) => body?.trim()).map(a
 <!doctype html>
 <html lang="en" class="collection-root" data-collection="beer">
     <head>
-        <BaseHead title={`${page.data.title.en} — Space Radio`} description={page.data.subtitle.en} image="/beer-log-social.png" />
+        <BaseHead title={`${page.data.title.en} — Space Radio`} description={page.data.subtitle.en} image="/jabriels-pub-social.png" />
         <meta data-pagefind-meta="title[content]" content={page.data.title.en} />
     </head>
     <body>

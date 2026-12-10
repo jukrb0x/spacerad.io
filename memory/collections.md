@@ -1,12 +1,12 @@
 # Collections: templates and authored data
 
-Beer Log is published at `/beer-collection` through `src/pages/beer-collection.astro`.
+Jabriel's Pub is published at `/beer-collection` through `src/pages/beer-collection.astro`.
 Its route loads content and sorts entries. Collections navigation is available in
 production on desktop and mobile; the page heading is indexed by Pagefind.
 
 ## Files to edit
 
-- `src/content/collections/pages/beer.yaml`: heading, personal subtitle, section
+- `src/content/collections/pages/beer.yaml`: heading, subtitle, section
   labels and source disclosures, in English and Chinese.
 - `src/content/collections/items/beer/*.md`: one beer per file. Add/remove a file
   to add/remove an entry. `order` controls display order; filename is stable ID.
@@ -33,9 +33,9 @@ Do not import raw Notion records. Drinking dates, venues, coordinates and travel
 history are excluded, including hidden frontend data. The strict schema rejects
 unknown frontmatter keys; authors must also keep private information out of prose.
 
-## Beer Log pub
+## Jabriel's Pub
 
-Beer Log is a full-viewport 3D pub with a floating site header. The route
+Jabriel's Pub is a full-viewport 3D pub with a floating site header. The route
 prerenders its title and description for Pagefind and loads the Three.js engine
 as the pub opens. The room uses a Cycles diffuse lightmap and a pub-specific
 reflection environment. Reduced motion removes camera sway and inertial spin

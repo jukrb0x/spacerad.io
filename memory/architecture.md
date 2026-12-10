@@ -264,7 +264,7 @@ The project currently uses `first-line`. No page settings UI or client-side
 state is involved. The circle-external overflow candidates were temporary
 previews only and are not part of the project.
 
-### Beer Log collection
+### Jabriel's Pub
 
 `/beer-collection` is a public Astro page at `src/pages/beer-collection.astro`. Its route
 loads `collectionPages` YAML metadata and `collectionItems` Markdown records,

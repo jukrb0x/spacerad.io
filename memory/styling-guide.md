@@ -260,7 +260,7 @@ The nav panel's opaque background also makes its former backdrop blur redundant;
 the editorial override removes that extra compositing filter. This does not claim
 to change Safari's native toolbar transparency or extend dialog content under it.
 
-Beer Log sets `html[data-collection="beer"]`. Its 3D island adds
+Jabriel's Pub sets `html[data-collection="beer"]`. Its 3D island adds
 `data-pub-immersive="true"` while the scene owns the viewport. The immersive
 header uses a translucent dark gradient with light controls. The navigation
 drawer and search use the same dark palette on this route.
@@ -274,7 +274,7 @@ last 24px of scrolling (the footer's bottom padding). The tint reaches full
 strength at the document bottom and returns to the page base when the footer's
 last link row reaches the viewport bottom. The visible wash remains anchored to
 the document footer; the footer is neither fixed nor sticky. Safari's actual
-toolbar appearance was checked on an iPhone in both article and Beer Log pages.
+toolbar appearance was checked on an iPhone in both an article and the pub page.
 - Sticky with z-index `--z-sticky` (20)
 - `.is-scrolled` — backdrop-filter blur(12px) saturate(180%), semi-transparent bg
 - `.header--hidden` — translateY(-100%)

@@ -143,7 +143,7 @@ no fixture routes.
 ## Explicit browser profiles
 
 `pnpm test:browser` and `pnpm test:browser:pr` run the same short suite in CI
-and locally: acceptance, Beer Log focus, navigation lock and page canvas.
+and locally: acceptance, pub focus, navigation lock and page canvas.
 `pnpm test:browser:full`
 runs every browser file with the full stress budgets (10 search swaps and 20
 stacked-modal swaps). The short page-canvas check probes three scroll positions
@@ -164,7 +164,7 @@ The runner prints the selected profile and file list. Direct runner invocation d
 only for those direct invocations may `BROWSER_TEST_PROFILE=pr` select the short
 loops. Invalid profile values fail rather than silently reducing coverage.
 
-The smoke suite checks the core route and modal flows, Beer Log focus, navigation
+The smoke suite checks the core route and modal flows, pub focus, navigation
 scroll locking and Safari canvas color. The full suite keeps real Pagefind,
 the article translation matrix, carousel, accessibility and repeated SPA stress
 cases. Unit tests continue to cover deterministic search, content and state logic.

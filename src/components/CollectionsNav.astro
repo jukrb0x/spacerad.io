@@ -13,7 +13,7 @@ const active = COLLECTION_LINKS.some((link) => pathname === link.href);
         <span data-i18n-en="Collections" data-i18n-zh="收藏">Collections</span> <span class="collections-nav__chevron" aria-hidden="true"></span>
     </summary>
     <div class="collections-nav__links">
-        {COLLECTION_LINKS.map(link => <a href={link.href} data-nav-link aria-current={pathname === link.href ? "page" : undefined}>{link.label}</a>)}
+        {COLLECTION_LINKS.map(link => <a href={link.href} data-i18n-en={link.label} data-i18n-zh={link.labelZh} data-nav-link aria-current={pathname === link.href ? "page" : undefined}>{link.label}</a>)}
     </div>
 </details>
 <style>

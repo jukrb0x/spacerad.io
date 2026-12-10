@@ -41,10 +41,18 @@ test("articles retain their own cover or article fallback without default-card d
     }
 });
 
-test("Beer Log advertises its beer badge collage", async () => {
+test("Jabriel's Pub advertises its 3D pub cover", async () => {
     const meta = await head("beer-collection/");
-    assert.equal(meta("og:image"), "https://spacerad.io/beer-log-social.png");
-    assert.equal(meta("twitter:image"), meta("og:image"));
-    const image = await sharp("dist/beer-log-social.png").metadata();
+    const $ = load(await readFile("dist/beer-collection/index.html", "utf8"));
+    const title = "Jabriel's Pub — Space Radio";
+    const description = "Beers I've tried, and a few other drinks.";
+    assert.equal($("title").text(), title);
+    assert.equal(meta("description"), description);
+    for (const prefix of ["og", "twitter"]) {
+        assert.equal(meta(`${prefix}:title`), title);
+        assert.equal(meta(`${prefix}:description`), description);
+        assert.equal(meta(`${prefix}:image`), "https://spacerad.io/jabriels-pub-social.png");
+    }
+    const image = await sharp("dist/jabriels-pub-social.png").metadata();
     assert.deepEqual([image.width, image.height, image.format], [1200, 630, "png"]);
 });

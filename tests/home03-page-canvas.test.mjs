@@ -7,7 +7,7 @@ const shortProfile = process.env.BROWSER_TEST_PROFILE === "pr";
 const scrollPositions = shortProfile ? [0, 100, 200] : [200, 160, 100, 33, 0];
 const menuPositions = shortProfile ? [0, 200] : [0, 100, 200];
 
-test("browser canvas matches the page wash through theme changes and Beer Log SPA navigation", async () => {
+test("browser canvas matches the page wash through theme changes and Jabriel's Pub SPA navigation", async () => {
     const browser = await launchNavigationBrowser();
     try {
         const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "light" });

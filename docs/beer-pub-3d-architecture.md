@@ -1,6 +1,6 @@
-# Beer Log pub architecture
+# Jabriel's Pub architecture
 
-`/beer-collection` prerenders the Beer Log title, description, and any published
+`/beer-collection` prerenders the pub title, description, and any published
 tasting notes. Its React island loads Three.js when the pub opens. The room
 fills the viewport below the floating site header.
 
@@ -66,5 +66,5 @@ Run `node scripts/blender/inspect_pub.mjs public/pub` to inspect the GLB and ver
 camera coordinates, hinge anchors, baked texture maps, and atlas coverage.
 Run `pnpm format`, `pnpm lint`, `pnpm check`,
 `node --test tests/collection-content.test.mjs tests/pub-items.test.mjs`, and
-`pnpm build`. The built Beer Log island should be the sole client entry point
+`pnpm build`. The built pub island should be the sole client entry point
 to the lazy `PubEngine` chunk.

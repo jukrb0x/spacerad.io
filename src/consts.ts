@@ -25,7 +25,7 @@ type NavLink = {
 };
 
 // Only published, usable collection routes belong here.
-export const COLLECTION_LINKS = [{ href: "/beer-collection", label: "Beer Log" }];
+export const COLLECTION_LINKS = [{ href: "/beer-collection", label: "Jabriel's Pub", labelZh: "Jabriel 的酒馆" }];
 
 // Navigation links
 export const NAV_LINKS: NavLink[] = [

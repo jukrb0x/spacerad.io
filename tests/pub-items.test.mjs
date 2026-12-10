@@ -101,7 +101,7 @@ test("pub overrides are strict and use a separately authored texture without the
     assert.deepEqual(resolvePubItems([]), { tap: [], fridge: [], board: [] });
 });
 
-test("the authored Beer Log resolves to six tap badges, seven fridge labels, and three unbranded board drinks", () => {
+test("the authored beer collection resolves to six tap badges, seven fridge labels, and three unbranded board drinks", () => {
     const folder = new URL("../src/content/collections/items/beer/", import.meta.url);
     const entries = readdirSync(folder)
         .filter((file) => file.endsWith(".md"))
