@@ -78,7 +78,7 @@
 真实抓包 fixture 补入同一次原始 Telegram 响应的频道标题节点，以通过已批准的
 页面结构守卫；不放宽验证、不伪造空频道标记。缓存键升级为 `v2`，新增回归证明
 旧版缺少 `isForwarded` 的成功快照不会被复用。当前实际缓存策略见
-`memory/architecture.md` 与 `docs/superpowers/plans/2026-10-18-channel-freshness-cache.md`。
+`memory/architecture.md`。
 测试 fixture 中另移除了回复链接上的一个无关畸形引号属性，使全仓 HTML 解析检查通过；
 正文、转发、回复与预览节点均保留，原始响应及 DOM 仍完整保存在下方证据包。
 
