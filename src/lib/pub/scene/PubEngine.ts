@@ -7,6 +7,7 @@ import {
     Mesh,
     MeshPhysicalMaterial,
     type Object3D,
+    type PerspectiveCamera,
     PMREMGenerator,
     Raycaster,
     Scene,
@@ -23,6 +24,7 @@ import type { PubCallbacks, PubEngineState, PubItems, PubTarget } from "../types
 import { loadPubAssets, type PubManifest, PubResources, parsePubModel, pubLightmap, pubReflection } from "./PubAssets";
 import { overviewPanAspect, PubCamera } from "./PubMotion";
 import { PubRoom } from "./PubRoom";
+import { createTapScene, type TapNotify, type TapScene } from "./TapScene";
 import { loadArtwork } from "./TextureComposer";
 
 const mobileHUD = "(max-width: 740px)";
@@ -53,6 +55,8 @@ function upgradeBackBarGlass(model: Object3D, environment: Texture) {
 type Drag = { kind: keyof typeof dragThreshold; id: number; x: number; y: number; time: number; distance: number };
 
 export class PubEngine {
+    private tap?: TapScene;
+    private transition?: { from: PerspectiveCamera; frame: PerspectiveCamera; start: number };
     private readonly controller = new AbortController();
     private readonly scene = new Scene();
     private readonly resources = new PubResources();
@@ -80,7 +84,6 @@ export class PubEngine {
     private moving = false;
     private width = 1;
     private height = 1;
-    private stripInset = 168;
     private mobile = false;
     private pannable = false;
 
@@ -158,6 +161,57 @@ export class PubEngine {
         this.renderer.setAnimationLoop(this.tick);
     }
 
+    enterTapLine(notify: TapNotify) {
+        if (!this.room || !this.rig) throw new Error("The pub is not ready");
+        this.beginCameraMove();
+        const camera = this.rig.camera;
+        const game = createTapScene(this.scene, camera, this.room.tapPositions(), notify, () => {
+            this.dirty = true;
+        });
+        this.tap = game;
+        this.dirty = true;
+        return game;
+    }
+
+    exitTapLine() {
+        if (!this.tap) return;
+        this.beginCameraMove();
+        this.rig?.camera.clearViewOffset();
+        this.tap.dispose();
+        this.tap = undefined;
+        this.dirty = true;
+    }
+
+    private beginCameraMove() {
+        const from = this.transition?.frame ?? this.rig?.camera;
+        this.transition =
+            from && !this.reducedMotion && !this.controller.signal.aborted
+                ? { from: from.clone(), frame: from.clone(), start: performance.now() }
+                : undefined;
+    }
+
+    private render(camera: PerspectiveCamera) {
+        const move = this.transition;
+        if (move && !this.reducedMotion) {
+            const t = MathUtils.smoothstep(performance.now() - move.start, 0, 490);
+            if (t < 1) {
+                const { from, frame } = move;
+                frame.position.lerpVectors(from.position, camera.position, t);
+                frame.quaternion.slerpQuaternions(from.quaternion, camera.quaternion, t);
+                // Blend the lens shift too, so the bar stays in frame on portrait displays.
+                const elements = frame.projectionMatrix.elements;
+                for (let i = 0; i < elements.length; i++)
+                    elements[i] = MathUtils.lerp(from.projectionMatrix.elements[i], camera.projectionMatrix.elements[i], t);
+                frame.projectionMatrixInverse.copy(frame.projectionMatrix).invert();
+                this.moving = true;
+                this.renderer.render(this.scene, frame);
+                return;
+            }
+        }
+        this.transition = undefined;
+        this.renderer.render(this.scene, camera);
+    }
+
     setState(next: PubEngineState) {
         if (this.drag) this.ignoreClick = true;
         this.cancelDrag();
@@ -176,10 +230,13 @@ export class PubEngine {
         this.dirty = true;
     }
 
-    setBrowseInset(pixels: number) {
-        if (this.stripInset === pixels) return;
-        this.stripInset = pixels;
-        this.dirty = true;
+    drinkPosition(target: PubTarget) {
+        if (!this.room || !this.rig) return;
+        const point = this.room.targetPosition(target, this.projection);
+        const camera = this.rig.camera;
+        const scale = this.height / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2) * camera.position.distanceTo(point));
+        point.project(camera);
+        return { x: ((1 + point.x) * this.width) / 2, y: ((1 - point.y) * this.height) / 2, scale };
     }
 
     setLanguage(language: UILanguage) {
@@ -203,6 +260,7 @@ export class PubEngine {
         this.cancelDrag();
         this.renderer.setAnimationLoop(null);
         this.observer?.disconnect();
+        this.exitTapLine();
         this.timer.dispose();
         this.resources.dispose();
         this.scene.environment = null;
@@ -221,6 +279,7 @@ export class PubEngine {
         const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
         if (this.renderer.getPixelRatio() !== pixelRatio) this.renderer.setPixelRatio(pixelRatio);
         this.renderer.setSize(this.width, this.height, false);
+        this.tap?.resize();
         this.dirty = true;
     };
 
@@ -323,7 +382,7 @@ export class PubEngine {
                     return;
                 }
                 this.updatePointer(event);
-                this.callbacks.onPick(this.pick());
+                this.callbacks.onPick(this.pick(event.pointerType === "touch" || this.mobile));
             },
             { signal },
         );
@@ -364,10 +423,16 @@ export class PubEngine {
         this.pointer.set((2 * (event.clientX - rect.left)) / rect.width - 1, 1 - (2 * (event.clientY - rect.top)) / rect.height);
     }
 
-    private pick() {
-        if (!this.rig || !this.room) return null;
+    private pick(touch = false) {
+        if (this.tap || this.transition || !this.rig || !this.room) return null;
         this.raycaster.setFromCamera(this.pointer, this.rig.camera);
-        return this.room.hit(this.raycaster);
+        const hit = this.room.hit(this.raycaster);
+        if (hit || !touch || this.state.level !== "station" || this.state.station !== "fridge") return hit;
+        const camera = this.rig.camera;
+        return this.room.nearestBottle((point) => {
+            const { x, y } = point.project(camera);
+            return Math.hypot((x - this.pointer.x) * this.width, (y - this.pointer.y) * this.height) / 2;
+        });
     }
 
     private positionHint() {
@@ -378,6 +443,14 @@ export class PubEngine {
 
     private draw(dt: number, initial = false) {
         if (!this.rig || !this.room || !this.manifest) return;
+        if (this.tap) {
+            this.dirty = false;
+            this.moving = false;
+            this.room.setFrame(this.focus, 0, 0, dt, true);
+            this.tap.draw(performance.now());
+            this.render(this.rig.camera);
+            return;
+        }
         const state = this.state;
         const id = state.level === "overview" ? "overview" : state.station;
         const inspectAnchor =
@@ -401,7 +474,6 @@ export class PubEngine {
             inspectAnchor,
             this.width / this.height,
             this.height,
-            this.stripInset,
             this.mobile,
             this.pannable,
             this.parallax,
@@ -420,7 +492,8 @@ export class PubEngine {
             .applyMatrix4(camera.matrixWorld);
         const roomMoving = this.room.setFrame(this.focus, this.spin.x, this.spin.y, dt, immediate);
         this.moving = cameraMoving || roomMoving || this.angularVelocity.lengthSq() > 0.0001;
-        this.renderer.render(this.scene, camera);
+        this.render(camera);
+        if (state.level === "station") this.callbacks.onStationFrame();
         this.positionHint();
         this.dirty = false;
     }

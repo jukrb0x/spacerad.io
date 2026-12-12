@@ -5,7 +5,7 @@ type ItemData = CollectionEntry<"collectionItems">["data"];
 export const PUB_STATIONS = ["tap", "fridge", "board"] as const;
 export type PubStationId = (typeof PUB_STATIONS)[number];
 export type PubVesselKind = "tap" | "bottle" | "can" | "glass";
-export const PUB_PAGE_SIZE: Record<PubStationId, number> = { tap: 6, fridge: 4, board: 4 };
+export const PUB_PAGE_SIZE: Record<PubStationId, number> = { tap: 6, fridge: 8, board: 4 };
 
 export type PubDrink = Pick<ItemData, "title" | "maker" | "facts" | "summary" | "sources"> & {
     id: string;
@@ -28,6 +28,7 @@ export type PubTarget = { station: PubStationId; drinkId?: string };
 export type PubCallbacks = {
     onPick: (target: PubTarget | null) => void;
     onHover: (target: PubTarget | null) => void;
+    onStationFrame: () => void;
     onHintPosition: (x: number, y: number) => void;
     onRotate: () => void;
     onPan: () => void;

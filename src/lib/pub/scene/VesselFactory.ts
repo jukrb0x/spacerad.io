@@ -135,7 +135,3 @@ function can(drink: PubDrink, image?: HTMLImageElement) {
 export function createCoolerVessel(drink: PubDrink, image?: HTMLImageElement) {
     return drink.vessel === "can" ? can(drink, image) : bottle(drink, image);
 }
-
-export function createCoolerSilhouette() {
-    return lathe(bottleProfile, new MeshStandardMaterial({ color: "#252720", roughness: 0.62 }));
-}

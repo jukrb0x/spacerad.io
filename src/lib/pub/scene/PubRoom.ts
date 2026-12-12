@@ -21,7 +21,7 @@ import { PUB_PAGE_SIZE, type PubEngineState, type PubItems, type PubStationId, t
 import type { PubManifest, PubResources } from "./PubAssets";
 import { Spring } from "./PubMotion";
 import { artworkTexture, boardRowAt, boardRowCenter, chalkboardTexture, contactShadowTexture } from "./TextureComposer";
-import { createCoolerSilhouette, createCoolerVessel } from "./VesselFactory";
+import { createCoolerVessel } from "./VesselFactory";
 
 const legacyChalk = "Room_shell_and_chalkboard_Broken_off_white_chalk_strokes";
 const bakedLight = ShaderChunk.lights_fragment_maps.replace(/iblIrradiance\s*\+=\s*getIBLIrradiance\(\s*geometryNormal\s*\);/, "");
@@ -211,17 +211,11 @@ export class PubRoom {
 
         getNode(model, manifest.coolerBackgroundStock).visible = false;
         // Use the interior anchors for clear spacing away from the hinges.
-        const heroSlots = manifest.coolerSlots.slice(7, 11).map((name) => getNode(model, name));
+        const slots = manifest.coolerSlots;
+        const heroSlots = [...slots.slice(7, 11), ...slots.slice(1, 5)].map((name) => getNode(model, name));
         if (heroSlots.length !== PUB_PAGE_SIZE.fridge) throw new Error("Missing cooler hero slots");
         const shade = contactShadowTexture();
         resources.textures.add(shade);
-        const shelfStock = createCoolerSilhouette();
-        for (const name of manifest.coolerSlots.slice(1, 5)) {
-            const bottle = shelfStock.clone();
-            bottle.position.z = 0.19;
-            getNode(model, name).add(bottle);
-        }
-
         for (const [index, drink] of items.fridge.entries()) {
             const page = Math.floor(index / PUB_PAGE_SIZE.fridge);
             this.coolerPages[page] ??= [];
@@ -253,6 +247,10 @@ export class PubRoom {
     private drawBoard() {
         const start = this.page.board * PUB_PAGE_SIZE.board;
         this.slate.draw(this.items.board.slice(start, start + PUB_PAGE_SIZE.board), this.language);
+    }
+
+    tapPositions() {
+        return this.lenses.map((lens) => lens.getWorldPosition(new Vector3()));
     }
 
     setState(state: PubEngineState) {
@@ -300,6 +298,20 @@ export class PubRoom {
         }
     }
 
+    nearestBottle(distance: (point: Vector3) => number) {
+        if (!this.doorClear) return null;
+        let best = 22;
+        let target: PubTarget | null = null;
+        for (const vessel of this.coolerPages[this.page.fridge] ?? []) {
+            const pixels = distance(vessel.root.getWorldPosition(this.movingPoint));
+            if (pixels < best) {
+                best = pixels;
+                target = { station: "fridge", drinkId: vessel.drinkId };
+            }
+        }
+        return target;
+    }
+
     hit(raycaster: Raycaster) {
         const state = this.state;
         if (state.level !== "overview" && state.station === "fridge" && !this.doorClear) return null;
@@ -327,7 +339,6 @@ export class PubRoom {
         const index = this.items[station].findIndex((drink) => drink.id === drinkId) % PUB_PAGE_SIZE[station];
         if (station === "tap") return this.lenses[index]?.getWorldPosition(output) ?? output;
         output.y = MathUtils.lerp(this.boardBounds.max.y, this.boardBounds.min.y, boardRowCenter(index));
-        output.z = this.boardBounds.min.z;
         return output;
     }
 

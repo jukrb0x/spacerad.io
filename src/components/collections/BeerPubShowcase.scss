@@ -1,3 +1,16 @@
+@use "@fontsource/barlow-condensed/scss" as barlow;
+
+@each $subset, $range in barlow.$unicode {
+    @font-face {
+        font-family: "Barlow Condensed";
+        font-style: normal;
+        font-weight: 800;
+        font-display: optional;
+        src: url("@fontsource/barlow-condensed/files/barlow-condensed-#{$subset}-800-normal.woff2") format("woff2");
+        unicode-range: $range;
+    }
+}
+
 .beer-pub {
     --ui-ink: #f2f2f0;
     --ui-ink-2: rgb(242 242 240 / 0.68);
@@ -9,26 +22,19 @@
     --ui-on-ink: #0b0b0c;
     --ui-display: "Barlow Condensed", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
     --ui-sans: "Helvetica Neue", "SF Pro Display", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
-    --ui-inset: clamp(20px, 3vw, 48px);
     --ui-left: max(var(--ui-inset), env(safe-area-inset-left));
     --ui-right: max(var(--ui-inset), env(safe-area-inset-right));
-    --ui-bottom: max(20px, env(safe-area-inset-bottom));
-    --ui-top: calc(var(--header-offset, 64px) + 20px);
     --ui-col: clamp(340px, 34vw, 520px);
-    --ui-strip-h: 120px;
-    --ui-strip-head: 28px;
-    --ui-card-w: 216px;
+
     --ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
     --ui-t-fast: 160ms;
     --ui-t-base: 280ms;
     --ui-t-stage: 420ms;
     --ui-stagger: 40ms;
     --ui-rise: 8px;
-    --ui-strip-rise: 12px;
     --ui-label-size: 11px;
     --ui-label-track: 0.14em;
     --ui-label-case: uppercase;
-    --ui-title-weight: 700;
     --ui-title-size: clamp(44px, 4.6vw, 76px);
     --ui-title-line: 0.94;
     --ui-title-track: -0.01em;
@@ -43,7 +49,6 @@
     --ui-label-size: 12px;
     --ui-label-track: 0.04em;
     --ui-label-case: none;
-    --ui-title-weight: 600;
     --ui-title-size: clamp(38px, 3.8vw, 64px);
     --ui-title-line: 1.12;
     --ui-title-track: 0;
@@ -58,7 +63,6 @@
     position: fixed;
     z-index: 15;
     inset: 0;
-    height: 100dvh;
     overflow: hidden;
     background: var(--ui-surface-solid);
 }
@@ -85,7 +89,7 @@
 }
 
 .beer-pub__hud[data-ready="false"] {
-    visibility: hidden;
+    display: none;
 }
 
 .beer-pub__layer {
@@ -95,10 +99,6 @@
 
 .beer-pub__layer[data-exiting="true"] {
     animation: pub-fade var(--ui-t-base) var(--ui-ease) reverse both;
-}
-
-.beer-pub__layer[data-layer="station"][data-exiting="true"] {
-    animation-name: pub-strip-in;
 }
 
 .beer-pub__layer[data-layer="inspect"][data-exiting="true"] {
@@ -139,8 +139,7 @@
     transition: opacity var(--ui-t-stage) var(--ui-ease);
 }
 
-.beer-pub__scrim--overview,
-.beer-pub__scrim--strip {
+.beer-pub__scrim--overview {
     top: auto;
     transition-duration: var(--ui-t-base);
 }
@@ -148,11 +147,6 @@
 .beer-pub__scrim--overview {
     height: max(96px, calc(var(--ui-bottom) + 76px));
     background: linear-gradient(to top, rgb(var(--ui-scrim-rgb) / 0.82), rgb(var(--ui-scrim-rgb) / 0.5) 56%, transparent);
-}
-
-.beer-pub__scrim--strip {
-    height: calc(var(--ui-strip-h) + var(--ui-strip-head) + var(--ui-bottom) + 90px);
-    background: linear-gradient(to top, rgb(var(--ui-scrim-rgb) / 0.94), rgb(var(--ui-scrim-rgb) / 0.74) 80%, transparent);
 }
 
 .beer-pub__scrim--stage {
@@ -170,7 +164,6 @@
 }
 
 .beer-pub__stage[data-level="overview"] .beer-pub__scrim--overview,
-.beer-pub__stage[data-level="station"] .beer-pub__scrim--strip,
 .beer-pub__stage[data-level="inspect"] :is(.beer-pub__scrim--stage, .beer-pub__scrim--inspect) {
     opacity: 1;
 }
@@ -195,25 +188,15 @@
     animation: pub-prompt-in 130ms ease-out both;
 }
 
-.beer-pub__prompt-badge {
-    display: inline-grid;
-    flex: 0 0 26px;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: #f4f4f2;
-    box-shadow: 0 0 0 2px rgb(10 10 12 / 0.72), 0 0 0 3.5px rgb(244 244 242 / 0.45), 0 4px 12px rgb(0 0 0 / 0.65);
-    color: #111113;
-}
-
 .beer-pub__prompt strong {
     color: #f7f7f5;
-    font: 700 18px / 1 var(--ui-display);
+    font: 800 18px / 1 var(--ui-display);
     letter-spacing: 0.04em;
     overflow-wrap: anywhere;
     text-transform: uppercase;
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.92), 0 0 12px rgb(0 0 0 / 0.65);
+    text-shadow:
+        0 1px 3px rgb(0 0 0 / 0.92),
+        0 0 12px rgb(0 0 0 / 0.65);
 }
 
 .beer-pub[lang="zh"] .beer-pub__prompt strong {
@@ -224,111 +207,181 @@
 
 .beer-pub__overview {
     position: absolute;
-    inset: auto var(--ui-right) var(--ui-bottom) var(--ui-left);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
+    right: var(--ui-right);
+    bottom: var(--ui-bottom);
     animation: pub-fade var(--ui-t-base) var(--ui-ease) both;
 }
-
-.beer-pub__stations {
+.beer-pub__stations,
+.beer-pub__browse,
+.beer-pub__drink-nav > div {
     display: flex;
-    gap: 10px;
+    flex-direction: column;
+    align-items: flex-end;
 }
-
-.beer-pub .beer-pub__station {
-    padding: 6px 12px;
-    border-radius: 6px;
-    color: rgb(242 242 240 / 0.72);
-    background: transparent;
-    font: 500 13px / 1.2 var(--ui-sans);
-    text-decoration: none;
-    white-space: nowrap;
-    transition: color var(--ui-t-fast), background-color var(--ui-t-fast);
+.beer-pub {
+    --hint: clamp(16px, min(1.5vw, 2.65dvh), 28px);
+    --ui-inset: 3.5vw;
+    --ui-bottom: max(3.2dvh, calc(env(safe-area-inset-bottom) + 8px));
+    --ui-top: max(calc(var(--header-offset, 64px) + 6px), env(safe-area-inset-top));
 }
-
-.beer-pub .beer-pub__station:is(:hover, :focus-visible, [data-highlighted="true"]) {
-    color: var(--ui-ink);
-    background: rgb(242 242 240 / 0.11);
-}
-
-.beer-pub__keys {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--ui-ink-2);
-    font: 500 11px / 1.2 var(--ui-sans);
-    white-space: nowrap;
-}
-
-.beer-pub__keys > span {
+.beer-pub :is(.beer-pub__station, .beer-pub__browse > *, .beer-pub__drink-nav button, .beer-pub__filter-toggle) {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    justify-content: flex-end;
+    gap: 0.45em;
+    padding: 0;
+    color: #fffefa;
+    min-height: 1.85em;
+    font: 800 var(--hint)/1 var(--ui-display);
+    white-space: nowrap;
 }
-
-.beer-pub__keys kbd {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    height: 20px;
-    padding: 0 6px;
-    border: 1px solid rgb(242 242 240 / 0.22);
-    border-radius: 4px;
-    background: rgb(242 242 240 / 0.11);
-    color: rgb(242 242 240 / 0.92);
-    font: 600 10.5px / 1 var(--ui-sans);
+.beer-pub
+    :is(
+        .beer-pub__station b,
+        .beer-pub__browse b,
+        .beer-pub__empty,
+        .beer-pub__drink-nav b,
+        .beer-pub__back span,
+        .beer-pub__filter-toggle,
+        .beer-pub__prompt strong,
+        .beer-pub__title h2,
+        .beer-pub__pan,
+        .beer-pub__rotate,
+        .beer-pub__curtain > span
+    ) {
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.018em;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 0.136em #0d0b0c;
+    text-shadow:
+        1px 2px 0 #100e0da6,
+        0 2px 5px #0008;
 }
-
-.beer-pub__keys--browse {
-    justify-content: end;
-    margin-top: 6px;
+.beer-pub kbd,
+.beer-pub__prompt-badge {
+    display: inline-grid;
+    place-items: center;
+    background: #f8f8f6;
+    color: #0c0c10;
+    font: 800 0.78em/1 var(--ui-display);
+    letter-spacing: 0.035em;
+    min-width: 1.46em;
+    height: 1.46em;
+    padding: 0 0.22em;
+    border-radius: 0.2em;
+    box-shadow:
+        0 0 0 2px #0c0b0e,
+        0 2px 0 2px #0a0809a1;
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+    text-transform: none;
 }
-
-.beer-pub__keys--inspect {
+.beer-pub__prompt-badge {
+    font-size: 18px;
+    flex: none;
+}
+.beer-pub[data-input="touch"] :is(.beer-pub__station, .beer-pub__drink-nav button) {
+    min-height: 44px;
+}
+.beer-pub[data-input="touch"] :is(.beer-pub__station, .beer-pub__drink-nav) kbd {
+    border-radius: 50%;
+    font-size: 1em;
+}
+.beer-pub .beer-pub__station:is(:hover, :focus-visible, [data-highlighted="true"]) b,
+.beer-pub .beer-pub__drink-nav button:hover:not(:disabled) b {
+    text-shadow:
+        0 1px 3px #000,
+        0 0 10px #fff9;
+    transform: translateX(-3px);
+}
+.beer-pub .beer-pub__station[data-highlighted="true"] kbd {
+    box-shadow:
+        0 0 0 2px #080808,
+        0 0 0 5px #ffffff65;
+}
+.beer-pub__browse,
+.beer-pub__empty {
     position: absolute;
-    z-index: 1;
+    right: var(--ui-right);
     bottom: var(--ui-bottom);
-    left: var(--ui-left);
-    animation: pub-fade var(--ui-t-stage) var(--ui-ease) both;
+    font: 800 var(--hint)/1 var(--ui-display);
 }
-
-.beer-pub__strip {
+.beer-pub__objects button {
     position: absolute;
-    inset: auto var(--ui-right) var(--ui-bottom) var(--ui-left);
-    animation: pub-strip-in var(--ui-t-base) var(--ui-ease) both;
+    translate: -50% -50%;
+    touch-action: manipulation;
+    padding: 0;
 }
-
-.beer-pub__strip-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+.beer-pub__objects button::before {
+    content: "";
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    translate: -50% 0;
+    border: 7px solid transparent;
+    border-top: 9px solid white;
+    filter: drop-shadow(0 1px 2px black);
+    opacity: 0;
+}
+.beer-pub__objects[data-kind="board"] button::before {
+    top: 50%;
+    left: -14px;
+    translate: 0 -50%;
+    rotate: -90deg;
+}
+.beer-pub__objects button[aria-current="true"]::before {
+    opacity: 1;
+}
+.beer-pub__objects button[aria-current="true"]:is(:focus-visible, [data-pub-keyboard-focus]:focus) {
+    outline: 1px solid #fffa;
+    outline-offset: 0;
+}
+.beer-pub__station-head {
+    z-index: 2;
+    position: absolute;
+    top: var(--ui-top);
+    left: var(--ui-left);
+    right: var(--ui-right);
+    display: flex;
     align-items: center;
-    height: var(--ui-strip-head);
-    gap: 8px;
-    margin-bottom: 10px;
+    gap: 1em;
+    h2 {
+        font: inherit;
+        margin: 0;
+        flex: none;
+    }
+    .beer-pub__filter-toggle {
+        margin-inline-start: auto;
+    }
+    .beer-pub__tools {
+        position: absolute;
+        right: 0;
+        top: 100%;
+        background: linear-gradient(90deg, #100e0ed4, #100e0ef0);
+        max-width: 100%;
+        flex-wrap: wrap;
+        z-index: 4;
+        padding: 8px 12px;
+        pointer-events: auto;
+    }
 }
-
-.beer-pub__strip-head h2 {
-    min-width: 0;
-    margin: 0;
-    font: inherit;
-}
-
 .beer-pub .beer-pub__back {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    max-width: 100%;
+    width: max-content;
     padding: 4px 10px 4px 6px;
     margin-inline-start: -6px;
     border-radius: 6px;
     color: rgb(242 242 240 / 0.86);
     background: transparent;
-    font: 600 18px / 1.2 var(--ui-display);
+    font: 800 calc(var(--hint) * 1.25) / 1 var(--ui-display);
+    min-height: 44px;
     text-decoration: none;
-    transition: color var(--ui-t-fast), background-color var(--ui-t-fast);
+    transition:
+        color var(--ui-t-fast),
+        background-color var(--ui-t-fast);
 }
 
 .beer-pub__back .beer-pub__icon {
@@ -353,7 +406,8 @@
 
 .beer-pub__counter {
     color: var(--ui-ink-2);
-    font-size: 11px;
+    font: 800 15px/1 var(--ui-display);
+    text-shadow: 0 1px 3px #000;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -373,7 +427,7 @@
 .beer-pub__tools {
     justify-content: end;
     color: var(--ui-ink-2);
-    font-size: 11px;
+    font-size: 16px;
 }
 
 .beer-pub__sort {
@@ -385,12 +439,17 @@
 }
 
 .beer-pub__sort button {
+    font: 800 1.1em/1 var(--ui-display);
+    text-transform: uppercase;
+    min-height: 40px;
     padding: 3px 8px;
     border-radius: 4px;
     color: var(--ui-ink-2);
     background: transparent;
     text-decoration: none;
-    transition: color var(--ui-t-fast), background-color var(--ui-t-fast);
+    transition:
+        color var(--ui-t-fast),
+        background-color var(--ui-t-fast);
 }
 
 .beer-pub__sort button:hover {
@@ -404,7 +463,9 @@
 }
 
 .beer-pub .beer-pub__filter {
-    width: clamp(64px, 8vw, 108px);
+    width: clamp(96px, 11vw, 160px);
+    flex: 1 0 auto;
+    min-height: 36px;
     min-width: 0;
     border: 0;
     border-bottom: 1px solid var(--ui-rule);
@@ -417,99 +478,6 @@
 
 .beer-pub__filter::placeholder {
     color: var(--ui-ink-3);
-}
-
-.beer-pub__index {
-    display: flex;
-    align-items: stretch;
-    gap: 8px;
-    height: calc(var(--ui-strip-h) + 12px);
-    margin: -6px -6px 0;
-    padding: 6px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior: contain;
-    scroll-padding-inline: 6px;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: thin;
-    scrollbar-color: var(--ui-rule) transparent;
-    list-style: none;
-    pointer-events: auto;
-}
-
-.beer-pub__entry {
-    flex: 0 0 var(--ui-card-w);
-    min-width: 0;
-    scroll-snap-align: start;
-    animation: pub-fade var(--ui-t-base) var(--ui-ease) both;
-}
-
-@for $card from 2 through 8 {
-    .beer-pub__entry:nth-child(#{$card}) {
-        animation-delay: calc(24ms * #{$card - 1});
-    }
-}
-
-.beer-pub__entry:nth-child(n+9) {
-    animation: none;
-}
-
-.beer-pub .beer-pub__card {
-    display: grid;
-    align-content: center;
-    justify-items: start;
-    gap: 7px;
-    width: 100%;
-    height: 100%;
-    border: 1px solid rgb(242 242 240 / 0.12);
-    border-radius: 5px;
-    padding: 12px 16px;
-    text-align: start;
-    background: var(--ui-surface);
-    transition: background-color var(--ui-t-fast), color var(--ui-t-fast);
-}
-
-.beer-pub .beer-pub__card[data-mounted="true"] {
-    border-top-color: var(--ui-ink);
-}
-
-.beer-pub .beer-pub__card:is(:hover, [data-highlighted="true"]) {
-    background: var(--ui-surface-solid);
-}
-
-.beer-pub .beer-pub__card[aria-current="true"] {
-    background: var(--ui-ink);
-    color: var(--ui-on-ink);
-}
-
-.beer-pub__card > span {
-    display: -webkit-box;
-    overflow: hidden;
-    font: 600 15px / 1.2 var(--ui-display);
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-
-.beer-pub__card small {
-    display: block;
-    max-width: 100%;
-    overflow: hidden;
-    color: var(--ui-ink-3);
-    font: 400 11px / 1.2 var(--ui-sans);
-    font-variant-numeric: tabular-nums;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.beer-pub__card[aria-current="true"] small {
-    color: rgb(11 11 12 / 0.68);
-}
-
-.beer-pub__no-results {
-    padding: 16px 0;
-    color: var(--ui-ink-2);
-    font-size: 13px;
 }
 
 .beer-pub__detail {
@@ -526,20 +494,8 @@
     z-index: 1;
     top: var(--ui-top);
     left: var(--ui-left);
-    margin-inline-start: 0;
-    padding: 8px 14px;
-    border: 1px solid rgb(242 242 240 / 0.18);
-    border-radius: 999px;
-    background: rgb(10 10 12 / 0.72);
-    backdrop-filter: blur(12px);
     animation: pub-fade var(--ui-t-stage) var(--ui-ease) both;
 }
-
-.beer-pub .beer-pub__close:hover {
-    border-color: rgb(242 242 240 / 0.32);
-    background: rgb(18 18 22 / 0.88);
-}
-
 .beer-pub__sheet-handle {
     display: none;
 }
@@ -585,7 +541,7 @@
 .beer-pub__title {
     position: relative;
     margin: 12px 0 8px;
-    font: var(--ui-title-weight) var(--ui-title-size) / var(--ui-title-line) var(--ui-display);
+    font: 800 var(--ui-title-size) / var(--ui-title-line) var(--ui-display);
     letter-spacing: var(--ui-title-track);
     overflow-wrap: anywhere;
     text-transform: var(--ui-label-case);
@@ -710,45 +666,28 @@
     border-top: 1px solid var(--ui-rule);
 }
 
-.beer-pub__drink-nav > div {
-    display: flex;
-    gap: 8px;
+.beer-pub__drink-nav .beer-pub__counter {
+    align-self: flex-end;
 }
-
-.beer-pub .beer-pub__drink-nav button {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 32px;
-    padding: 0 10px;
-    border: 1px solid rgb(242 242 240 / 0.18);
-    background: rgb(242 242 240 / 0.06);
-    font: 500 12px / 1 var(--ui-sans);
-    white-space: nowrap;
-    transition: background-color var(--ui-t-fast), border-color var(--ui-t-fast);
-}
-
 .beer-pub .beer-pub__drink-nav button:disabled {
     opacity: 0.35;
-}
-
-.beer-pub .beer-pub__drink-nav button:hover:not(:disabled) {
-    border-color: rgb(242 242 240 / 0.32);
-    background: rgb(242 242 240 / 0.12);
 }
 
 .beer-pub__pan,
 .beer-pub__rotate {
     position: absolute;
     margin: 0;
-    color: var(--ui-ink-3);
-    font-size: 11px;
-    text-shadow: 0 1px 5px #000, 0 0 12px #000;
+    color: var(--ui-ink);
+    font: 800 var(--hint)/1.1 var(--ui-display);
+    text-shadow:
+        0 1px 5px #000,
+        0 0 12px #000;
     transition: opacity var(--ui-t-fast);
 }
 
 .beer-pub__pan {
-    inset: auto 0 calc(100% + 6px);
+    inset: auto auto 0 auto;
+    right: calc(100% + 20px);
     text-align: center;
     white-space: nowrap;
 }
@@ -764,6 +703,10 @@
     opacity: 0;
 }
 
+.beer-pub__curtain > span {
+    font: 800 var(--hint)/1.1 var(--ui-sans);
+    color: #fff;
+}
 .beer-pub__curtain {
     display: grid;
     place-content: center;
@@ -772,7 +715,9 @@
     color: var(--ui-ink-2);
     background: var(--ui-surface-solid);
     font-size: 13px;
-    transition: opacity var(--ui-t-stage) var(--ui-ease), visibility var(--ui-t-stage);
+    transition:
+        opacity var(--ui-t-stage) var(--ui-ease),
+        visibility var(--ui-t-stage);
 }
 
 .beer-pub__curtain[aria-hidden="true"] {
@@ -796,60 +741,66 @@
 }
 
 @keyframes pub-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes pub-prompt-in {
-    from { opacity: 0; transform: translateY(3px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes pub-strip-in {
-    from { opacity: 0; transform: translateY(var(--ui-strip-rise)); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 @keyframes pub-dossier-in {
-    from { opacity: 0; transform: translateY(var(--ui-rise)); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-@media (max-width: 740px), (hover: none) and (pointer: coarse) {
-    .beer-pub__keys {
-        display: none;
+    from {
+        opacity: 0;
+        transform: translateY(var(--ui-rise));
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
 }
 
 @media (max-width: 740px) {
     .beer-pub {
         --ui-inset: 12px;
-        --ui-card-w: 164px;
+
         --ui-sheet-top: 50dvh;
     }
 
-    .beer-pub__stations {
-        width: 100%;
-        justify-content: space-between;
-        gap: 8px;
+    .beer-pub__pan {
+        right: 0;
+        bottom: calc(100% + 8px);
     }
-
-    .beer-pub .beer-pub__station {
-        min-height: 44px;
-        padding: 0 4px;
+    .beer-pub__drink-nav > div {
+        flex-direction: row;
+        gap: 1rem;
     }
-
+    .beer-pub .beer-pub__drink-nav button {
+        font-size: 15px;
+    }
+    .beer-pub__drink-nav .beer-pub__counter {
+        align-self: center;
+    }
+    .beer-pub__station-head .beer-pub__tools {
+        gap: 4px;
+    }
     .beer-pub__prompt-anchor,
     .beer-pub__prompt-anchor[data-align="left"] {
         --hint-width: min(260px, 75vw);
         left: clamp(calc(var(--hint-width) / 2 + 12px), var(--hint-x, 50%), calc(100% - var(--hint-width) / 2 - 12px));
         max-width: var(--hint-width);
         translate: -50% calc(-100% - 10px);
-    }
-
-    .beer-pub__strip-head {
-        grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
-        gap: 5px;
     }
 
     .beer-pub .beer-pub__back {
@@ -869,9 +820,11 @@
         width: 100%;
         border-radius: 14px 14px 0 0;
         padding: 0 var(--ui-right) calc(var(--ui-bottom) + 28px) var(--ui-left);
-        background: var(--ui-surface-solid);
+        background: linear-gradient(0deg, #0b0b0cf7, #0b0b0ce3);
         pointer-events: auto;
-        transition: top var(--ui-t-stage) var(--ui-ease), padding-top var(--ui-t-stage) var(--ui-ease);
+        transition:
+            top var(--ui-t-stage) var(--ui-ease),
+            padding-top var(--ui-t-stage) var(--ui-ease);
     }
 
     .beer-pub__detail[data-expanded="true"] {
@@ -924,11 +877,6 @@
         --ui-t-stage: 120ms;
         --ui-stagger: 0ms;
         --ui-rise: 0px;
-        --ui-strip-rise: 0px;
-    }
-
-    .beer-pub .beer-pub__entry {
-        animation-delay: 0ms;
     }
 
     .beer-pub__prompt {

@@ -96,7 +96,6 @@ export class PubCamera {
         inspectAnchor: Vector3 | undefined,
         aspect: number,
         viewportHeight: number,
-        stripInset: number,
         mobile: boolean,
         pannable: boolean,
         pointer: Vector2,
@@ -118,10 +117,10 @@ export class PubCamera {
             const depth = this.position.distanceTo(this.target);
             // Keep the wood frame between the site header and the active overlay.
             const top = Math.min(0.39, Math.max(0.16, 112 / viewportHeight));
-            const bottom = inspectAnchor ? (mobile ? 0.53 : 0.88) : Math.max(top + 0.14, 1 - stripInset / viewportHeight);
+            const bottom = inspectAnchor && mobile ? 0.53 : 0.91;
             const width = mobile ? 0.85 : 0.49;
             tanHalfFov = Math.max(tanHalfFov, 0.66 / (2 * depth * aspect * width), 0.98 / (2 * depth * (bottom - top) * 0.88));
-            if (!mobile) this.target.addScaledVector(this.right, 0.39 * depth * tanHalfFov * aspect);
+            if (inspectAnchor && !mobile) this.target.addScaledVector(this.right, 0.39 * depth * tanHalfFov * aspect);
             this.target.addScaledVector(this.up, (top + bottom - 1) * depth * tanHalfFov);
         } else if (inspectAnchor && id === "tap") {
             const offsets = this.manifest.inspectOffsets.tap;

@@ -1,6 +1,3 @@
-import "@fontsource/barlow-condensed/600.css";
-import "@fontsource/barlow-condensed/700.css";
-import "@fontsource/barlow-condensed/800.css";
 import "./BeerPubShowcase.scss";
 import {
     type MouseEvent as ReactMouseEvent,
@@ -15,6 +12,7 @@ import {
 import type { UILanguage } from "../../i18n/language";
 import type { PubEngine } from "../../lib/pub/scene/PubEngine";
 import { PUB_PAGE_SIZE, PUB_STATIONS, type PubDrink, type PubItems, type PubStationId, type PubTarget } from "../../lib/pub/types";
+import TapLine from "./TapLine";
 
 type Text = Record<UILanguage, string>;
 type View = { level: "overview" } | { level: "station" | "inspect"; station: PubStationId; drinkId: string };
@@ -41,9 +39,6 @@ const activation = (event: ReactMouseEvent<HTMLButtonElement>): Activation => (e
 
 const iconPaths = {
     back: "M11.5 7h-9m4-4-4 4 4 4",
-    forward: "M2.5 7h9m-4-4 4 4-4 4",
-    previous: "m8.5 3-4 4 4 4",
-    next: "m5.5 3 4 4-4 4",
     external: "M4 10 10 4M5 4h5v5",
     triangle: "M7 2.9 11.75 11.13h-9.5Z",
 };
@@ -193,13 +188,15 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
     const root = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
     const promptAnchor = useRef<HTMLDivElement>(null);
-    const strip = useRef<HTMLElement>(null);
+    const objects = useRef<HTMLElement>(null);
     const filter = useRef<HTMLInputElement>(null);
     const close = useRef<HTMLButtonElement>(null);
     const dossier = useRef<HTMLElement>(null);
     const engine = useRef<PubEngine>(null);
     const pendingFocus = useRef<FocusTarget>(null);
 
+    const [touch, setTouch] = useState(() => matchMedia("(pointer:coarse)").matches);
+    const [session] = useState(() => ({ stats: [49, 46, 62], sound: true }));
     const [view, setView] = useState<View>(overview);
     const [scene, setScene] = useState<Scene>({ status: "loading", progress: 0 });
     const [language, setLanguage] = useState<UILanguage>("en");
@@ -215,6 +212,7 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
     const t = (en: string, zh: string) => (language === "zh" ? zh : en);
     const stations = PUB_STATIONS.filter((station) => items[station].length > 0);
     const hasStations = stations.length > 0;
+    const level = view.level;
     const station = view.level === "overview" ? undefined : view.station;
     const index = useMemo(() => (station ? indexStation(items[station], sort) : []), [items, station, sort]);
     const term = query.trim().toLowerCase();
@@ -227,7 +225,6 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
     const page = Math.floor((selected?.slot ?? 0) / rackSize);
     const inspected = view.level === "inspect" ? selected?.drink : undefined;
     const canRotate = inspected?.station === "fridge";
-    const filterVisible = filterOpen || index.length >= 24;
     const ready = scene.status === "ready";
 
     function enter(next: PubStationId, input: Activation) {
@@ -277,8 +274,23 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
         if (first) setView({ ...view, drinkId: first.drink.id });
     }
 
+    const positionObjects = useEffectEvent(() => {
+        const pub = engine.current;
+        if (!pub || !station || station === "tap" || level !== "station") return;
+        objects.current?.querySelectorAll<HTMLButtonElement>("[data-pub-drink]").forEach((button) => {
+            const point = pub.drinkPosition({ station, drinkId: button.dataset.pubDrink });
+            if (!point) return;
+            const { x, y, scale } = point;
+            const board = station === "board";
+            button.style.left = `${x}px`;
+            button.style.top = `${y}px`;
+            button.style.width = `${board ? scale * 0.55 : Math.max(40, scale * 0.078)}px`;
+            button.style.height = `${scale * (board ? 0.115 : 0.24)}px`;
+        });
+    });
+
     const onPick = useEffectEvent((target: PubTarget | null) => {
-        if (!ready) return;
+        if (!ready || station === "tap") return;
         if (!target) exit("pointer");
         else if (view.level === "overview") enter(target.station, "pointer");
         else if (target.drinkId) inspect(target.drinkId, "pointer");
@@ -292,14 +304,12 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
         const inFilter = focused !== null && focused === filter.current;
         if (!inFilter && focused?.closest("input, textarea, select, [contenteditable]")) return;
 
+        setTouch(false);
+        if (station === "tap" && !/^[1-3]$/.test(event.key)) return;
         if (event.key === "Escape" && view.level !== "overview") {
             event.preventDefault();
             if (view.level === "station" && (query || filterOpen || inFilter)) {
                 if (selected) pendingFocus.current = { control: "drink", id: selected.drink.id };
-                if (inFilter && !query && !filterOpen) {
-                    root.current?.querySelector<HTMLElement>(`[data-pub-drink="${CSS.escape(view.drinkId)}"]`)?.focus({ preventScroll: true });
-                    pendingFocus.current = null;
-                }
                 updateFilter("");
                 setFilterOpen(false);
             } else {
@@ -325,6 +335,28 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
         }
 
         if (focused && focused !== document.body && !root.current?.contains(focused)) return;
+        const key = event.key.toLowerCase();
+        if (view.level === "overview" && hovered && key === "e") {
+            event.preventDefault();
+            enter(hovered.station, "keyboard");
+            return;
+        }
+        if (view.level !== "overview" && ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
+            event.preventDefault();
+            engine.current?.highlight(null);
+            browse(["w", "a", "arrowup", "arrowleft"].includes(key) ? -1 : 1);
+            return;
+        }
+        if (view.level === "station" && hovered?.drinkId && key === "e") {
+            event.preventDefault();
+            inspect(hovered.drinkId, "keyboard");
+            return;
+        }
+        if (view.level === "station" && (key === "e" || key === "i") && selected && activeIndex >= 0) {
+            event.preventDefault();
+            inspect(view.drinkId, "keyboard");
+            return;
+        }
         if (view.level === "station" && (event.key === "/" || /^\p{L}$/u.test(event.key))) {
             event.preventDefault();
             if (filter.current) filter.current.focus({ preventScroll: true });
@@ -332,11 +364,13 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
                 pendingFocus.current = { control: "filter" };
                 setFilterOpen(true);
             }
-            if (event.key !== "/") updateFilter(query + event.key);
-        } else if (view.level !== "overview" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
-            event.preventDefault();
-            browse(event.key === "ArrowLeft" ? -1 : 1);
-        } else if (view.level === "station" && event.key === "Enter" && activeIndex >= 0 && !focused?.closest("button, a")) {
+            if (event.key !== "/" && key !== "f") updateFilter(query + event.key);
+        } else if (
+            view.level === "station" &&
+            event.key === "Enter" &&
+            activeIndex >= 0 &&
+            (!focused?.closest("button, a") || focused.matches("[data-pub-drink]"))
+        ) {
             event.preventDefault();
             inspect(view.drinkId, "keyboard");
         }
@@ -352,6 +386,9 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
         let current: PubEngine | undefined;
 
         dataset.pubImmersive = "true";
+
+        // A cached preload can still need revalidation when Astro swaps in the font faces.
+        void document.fonts.load('800 1em "Barlow Condensed"').catch(() => {});
 
         function releaseScene() {
             delete dataset.pubImmersive;
@@ -395,6 +432,7 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
                     element,
                     {
                         onPick: (target) => onPick(target),
+                        onStationFrame: () => positionObjects(),
                         onHover: setHovered,
                         onRotate: () => setRotated(true),
                         onPan: () => setPanned(true),
@@ -425,7 +463,6 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
         return dispose;
     }, [hasStations, items]);
 
-    const level = view.level;
     const inspectId = inspected?.id;
     useLayoutEffect(() => {
         if (!ready) return;
@@ -435,17 +472,8 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
     }, [ready, station, page, inspectId]);
 
     useLayoutEffect(() => {
-        if (level !== "station") return;
-        const bar = strip.current;
-        const hud = bar?.offsetParent;
-        if (!bar || !hud) return;
-        const sync = () => engine.current?.setBrowseInset(hud.clientHeight - bar.offsetTop);
-        const observer = new ResizeObserver(sync);
-        sync();
-        observer.observe(bar);
-        observer.observe(hud);
-        return () => observer.disconnect();
-    }, [level]);
+        positionObjects();
+    });
 
     useLayoutEffect(() => {
         const target = pendingFocus.current;
@@ -466,12 +494,6 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
     });
 
     useLayoutEffect(() => {
-        const id = rows[activeIndex]?.drink.id;
-        if (level !== "station" || !id) return;
-        strip.current?.querySelector(`[data-pub-drink="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }, [level, rows, activeIndex]);
-
-    useLayoutEffect(() => {
         if (inspectId && dossier.current) dossier.current.scrollTop = 0;
     }, [inspectId]);
 
@@ -484,8 +506,7 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
         );
     }
 
-    const hintTarget = view.level !== "inspect" ? hovered : null;
-    const hintDrink = hintTarget?.drinkId && items[hintTarget.station].find(({ id }) => id === hintTarget.drinkId);
+    const hintTarget = view.level === "overview" ? hovered : null;
     const opening = t("Opening the pub", "正在打开酒馆");
     const progress = scene.status === "loading" ? scene.progress : 1;
     const stationName = station && stationNames[station][language];
@@ -494,33 +515,51 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
             {activeIndex + 1} / {rows.length}
         </span>
     );
-    const arrowKeys = (
-        <kbd>
-            <PubIcon name="back" />
-            <PubIcon name="forward" />
-        </kbd>
-    );
+    function toggleFilter() {
+        if (filterOpen) {
+            updateFilter("");
+            setFilterOpen(false);
+        } else {
+            pendingFocus.current = { control: "filter" };
+            setFilterOpen(true);
+        }
+    }
     const extraFacts = inspected?.facts.filter(({ label }) => !["abv", "style", "serve"].includes(label.en.toLowerCase())) ?? [];
 
     return (
-        <div ref={root} className="beer-pub" lang={language} data-pagefind-ignore="all">
-            <div className="beer-pub__stage" data-ready={ready} data-level={level} data-rotating={canRotate} data-pannable={ready && pannable}>
+        <div
+            ref={root}
+            className="beer-pub"
+            lang={language}
+            data-input={touch ? "touch" : "keys"}
+            onPointerDownCapture={(e) => {
+                if (e.isPrimary) setTouch(e.pointerType === "touch");
+            }}
+            onPointerMove={(e) => {
+                if (touch && e.pointerType === "mouse") setTouch(false);
+            }}
+            data-pagefind-ignore="all"
+        >
+            <div
+                className="beer-pub__stage"
+                data-ready={ready}
+                data-level={station === "tap" ? "tap" : level}
+                data-rotating={canRotate}
+                data-pannable={ready && pannable}
+            >
                 <div aria-hidden="true">
                     <canvas ref={canvas} />
                 </div>
                 <div className="beer-pub__hud" inert={!ready} data-ready={ready}>
                     <div className="beer-pub__scrim beer-pub__scrim--overview" />
-                    <div className="beer-pub__scrim beer-pub__scrim--strip" />
                     <div className="beer-pub__scrim beer-pub__scrim--stage" />
                     <div className="beer-pub__scrim beer-pub__scrim--inspect" />
 
                     <div ref={promptAnchor} className="beer-pub__prompt-anchor" aria-hidden="true" hidden={!hintTarget}>
                         {hintTarget && (
                             <div className="beer-pub__prompt" key={`${hintTarget.station}:${hintTarget.drinkId ?? ""}`}>
-                                <span className="beer-pub__prompt-badge">
-                                    <PubIcon name="triangle" />
-                                </span>
-                                <strong>{hintDrink ? hintDrink.title : stationNames[hintTarget.station][language]}</strong>
+                                <span className="beer-pub__prompt-badge">{touch ? <PubIcon name="triangle" /> : "E"}</span>
+                                <strong>{stationNames[hintTarget.station][language]}</strong>
                             </div>
                         )}
                     </div>
@@ -544,23 +583,30 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
                                             aria-keyshortcuts={String(PUB_STATIONS.indexOf(id) + 1)}
                                             onClick={(event) => enter(id, activation(event))}
                                         >
-                                            {stationNames[id][language]}
+                                            <b>{stationNames[id][language]}</b>
+                                            <kbd>{touch ? "›" : PUB_STATIONS.indexOf(id) + 1}</kbd>
                                         </button>
                                     ))}
                                 </nav>
-                                <span className="beer-pub__keys beer-pub__keys--overview" aria-hidden="true">
-                                    <span>
-                                        <kbd>1–3</kbd> {t("Stations", "切换区域")}
-                                    </span>
-                                </span>
                             </div>
                         )}
                     </PubLayer>
 
+                    {station === "tap" && ready && engine.current && (
+                        <TapLine
+                            engine={engine.current}
+                            drinks={items.tap}
+                            session={session}
+                            language={language}
+                            sourceNote={sourceNote[language]}
+                            onExit={exit}
+                            notes={TastingNotes}
+                        />
+                    )}
                     <PubLayer level="station">
-                        {view.level === "station" && (
-                            <section ref={strip} className="beer-pub__strip" aria-labelledby="pub-station-heading">
-                                <div className="beer-pub__strip-head">
+                        {view.level === "station" && station !== "tap" && (
+                            <>
+                                <div className="beer-pub__station-head">
                                     <h2 id="pub-station-heading">
                                         <button
                                             type="button"
@@ -568,25 +614,30 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
                                             aria-keyshortcuts="Escape"
                                             onClick={(event) => exit(activation(event))}
                                         >
-                                            <PubIcon name="back" /> <span>{stationName}</span>
+                                            <PubIcon name="back" />
+                                            <span>{stationName}</span>
                                         </button>
                                     </h2>
-                                    {counter}
-                                    <div className="beer-pub__tools">
-                                        <fieldset className="beer-pub__sort" aria-label={t("Sort drinks", "酒品排序")}>
-                                            <button type="button" aria-pressed={sort === "default"} onClick={() => setSort("default")}>
-                                                {t("Default", "默认")}
-                                            </button>
-                                            <span aria-hidden="true">/</span>
-                                            <button type="button" aria-pressed={sort === "name"} onClick={() => setSort("name")}>
-                                                {t("Name", "名称")}
-                                            </button>
-                                            <span aria-hidden="true">/</span>
-                                            <button type="button" aria-pressed={sort === "abv"} onClick={() => setSort("abv")}>
-                                                {t("ABV", "酒精度")}
-                                            </button>
-                                        </fieldset>
-                                        {filterVisible && (
+                                    {filterOpen && counter}
+                                    <button type="button" className="beer-pub__filter-toggle" aria-expanded={filterOpen} onClick={toggleFilter}>
+                                        {t("Filter", "筛选")}
+                                        {!touch && <kbd>F</kbd>}
+                                    </button>
+                                    {filterOpen && (
+                                        <div className="beer-pub__tools">
+                                            <fieldset className="beer-pub__sort" aria-label={t("Sort drinks", "酒品排序")}>
+                                                <button type="button" aria-pressed={sort === "default"} onClick={() => setSort("default")}>
+                                                    {t("Default", "默认")}
+                                                </button>
+                                                <span aria-hidden="true">/</span>
+                                                <button type="button" aria-pressed={sort === "name"} onClick={() => setSort("name")}>
+                                                    {t("Name", "名称")}
+                                                </button>
+                                                <span aria-hidden="true">/</span>
+                                                <button type="button" aria-pressed={sort === "abv"} onClick={() => setSort("abv")}>
+                                                    {t("ABV", "酒精度")}
+                                                </button>
+                                            </fieldset>
                                             <input
                                                 ref={filter}
                                                 className="beer-pub__filter"
@@ -596,45 +647,44 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
                                                 value={query}
                                                 onChange={(event) => updateFilter(event.currentTarget.value)}
                                             />
-                                        )}
-                                    </div>
-                                </div>
-                                <ul className="beer-pub__index" data-scroll-container aria-label={t("Drinks in this station", "此处的酒品")}>
-                                    {rows.map(({ drink, abv, style, slot }) => (
-                                        <li key={drink.id} className="beer-pub__entry">
-                                            <button
-                                                type="button"
-                                                className="beer-pub__card"
-                                                data-pub-drink={drink.id}
-                                                data-mounted={Math.floor(slot / rackSize) === page}
-                                                data-highlighted={hovered?.drinkId === drink.id}
-                                                aria-current={activeId === drink.id ? "true" : undefined}
-                                                tabIndex={activeId === drink.id ? 0 : -1}
-                                                onClick={(event) => inspect(drink.id, activation(event))}
-                                            >
-                                                <span>{drink.title}</span>
-                                                <small>{[style?.[language], abv?.[language]].filter(Boolean).join(" · ")}</small>
-                                            </button>
-                                        </li>
-                                    ))}
-                                    {rows.length === 0 && (
-                                        <li className="beer-pub__no-results">
-                                            <output>{t("No matching drinks", "没有匹配的酒品")}</output>
-                                        </li>
+                                        </div>
                                     )}
-                                </ul>
-                                <div className="beer-pub__keys beer-pub__keys--browse" aria-hidden="true">
-                                    <span>
-                                        {arrowKeys} {t("Browse", "浏览")}
-                                    </span>
-                                    <span>
-                                        <kbd>Enter</kbd> {t("Inspect", "查看")}
-                                    </span>
-                                    <span>
-                                        <kbd>Esc</kbd> {t("Back", "返回")}
-                                    </span>
                                 </div>
-                            </section>
+                                <section ref={objects} className="beer-pub__objects" data-kind={station} aria-labelledby="pub-station-heading">
+                                    {rows
+                                        .filter(({ slot }) => Math.floor(slot / rackSize) === page)
+                                        .map(({ drink }) => (
+                                            <button
+                                                key={drink.id}
+                                                type="button"
+                                                aria-label={drink.title}
+                                                aria-current={drink.id === activeId}
+                                                tabIndex={drink.id === activeId ? 0 : -1}
+                                                data-pub-drink={drink.id}
+                                                onPointerMove={(e) => {
+                                                    if (e.pointerType !== "mouse" || activeId === drink.id) return;
+                                                    objects.current?.querySelector<HTMLButtonElement>("button:focus")?.blur();
+                                                    setView({ ...view, drinkId: drink.id });
+                                                }}
+                                                onClick={(event) => inspect(drink.id, activation(event))}
+                                            />
+                                        ))}
+                                </section>
+                                {!rows.length && <output className="beer-pub__empty">{t("No matching drinks", "没有匹配的酒品")}</output>}
+                                {!touch && selected && activeIndex >= 0 && (
+                                    <nav className="beer-pub__browse" aria-label={t("Controls", "操作")}>
+                                        <span>
+                                            <b>{t("Browse", "选择")}</b>
+                                            <kbd>W</kbd>
+                                            <kbd>S</kbd>
+                                        </span>
+                                        <button type="button" onClick={(event) => inspect(selected.drink.id, activation(event))}>
+                                            <b>{t("Details", "详情")}</b>
+                                            <kbd>I</kbd>
+                                        </button>
+                                    </nav>
+                                )}
+                            </>
                         )}
                     </PubLayer>
 
@@ -723,7 +773,8 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
                                                 aria-keyshortcuts="ArrowLeft"
                                                 onClick={() => browse(-1)}
                                             >
-                                                <PubIcon name="previous" /> {t("Prev", "上一款")}
+                                                <b>{t("Prev", "上一款")}</b>
+                                                <kbd>{touch ? "‹" : "A"}</kbd>
                                             </button>
                                             <button
                                                 type="button"
@@ -731,19 +782,16 @@ export default function BeerPubShowcase({ items, sourceNote }: { items: PubItems
                                                 aria-keyshortcuts="ArrowRight"
                                                 onClick={() => browse(1)}
                                             >
-                                                {t("Next", "下一款")} <PubIcon name="next" />
+                                                <b>{t("Next", "下一款")}</b>
+                                                <kbd>{touch ? "›" : "D"}</kbd>
+                                            </button>
+                                            <button type="button" onClick={(event) => exit(activation(event))}>
+                                                <b>{t("Back", "返回")}</b>
+                                                <kbd>{touch ? "←" : "Esc"}</kbd>
                                             </button>
                                         </div>
                                     </footer>
                                 </section>
-                                <div className="beer-pub__keys beer-pub__keys--inspect" aria-hidden="true">
-                                    <span>
-                                        {arrowKeys} {t("Switch", "切换")}
-                                    </span>
-                                    <span>
-                                        <kbd>Esc</kbd> {t("Back", "返回")}
-                                    </span>
-                                </div>
                             </>
                         )}
                     </PubLayer>
