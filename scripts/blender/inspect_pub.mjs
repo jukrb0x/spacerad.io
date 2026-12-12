@@ -1,17 +1,20 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { gunzipSync } from "node:zlib";
 import sharp from "sharp";
 import { Box3, FloatType, Raycaster, SRGBColorSpace, Vector3 } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { unpackPubHDR } from "../../src/lib/pub/scene/PubHDR.ts";
 import { rasterizeAtlas } from "./pub_atlas.mjs";
 
 const directory = resolve(process.argv[2] ?? "public/pub");
 const manifest = JSON.parse(await readFile(resolve(directory, "pub_manifest.json"), "utf8"));
 const model = process.argv[3] ?? manifest.model;
-const buffer = await readFile(resolve(directory, model));
+const payload = await readFile(resolve(directory, model));
+const buffer = model.endsWith(".gz") ? gunzipSync(payload) : payload;
 const bytes = Uint8Array.from(buffer);
 assert.equal(buffer.toString("ascii", 0, 4), "glTF");
 assert.equal(buffer.readUInt32LE(4), 2);
@@ -238,11 +241,20 @@ gltf.scene.traverse((obj) => {
     if (obj.isMesh && obj.material.normalMap) assert(obj.geometry.hasAttribute("tangent"), obj.name);
 });
 
-const sizes = { [model]: buffer.length };
+const sizes = { [model]: payload.length };
 for (const spec of [manifest.lightmap, manifest.environment]) {
     const file = await readFile(resolve(directory, spec.uri));
     sizes[spec.uri] = file.length;
-    const hdr = new HDRLoader().setDataType(FloatType).parse(Uint8Array.from(file).buffer);
+    let input;
+    if (spec.uri.endsWith(".webp")) {
+        const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        assert.deepEqual([info.width, info.height], [spec.size[0], spec.size[1] * 2]);
+        const stride = info.width * 4;
+        input = unpackPubHDR(info.width, info.height / 2, (y, count) => data.subarray(y * stride, (y + count) * stride));
+    } else {
+        input = Uint8Array.from(file).buffer;
+    }
+    const hdr = new HDRLoader().setDataType(FloatType).parse(input);
     assert.deepEqual([hdr.width, hdr.height], spec.size, spec.uri);
     let peak = 0;
     let total = 0;

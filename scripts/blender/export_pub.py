@@ -62,7 +62,7 @@ def pixels(image):
 
 
 def write_hdr(path, rgb, *, mantissa_bits=8):
-    """Write scene-linear RGB as Radiance RGBE, with scanlines top to bottom."""
+    """Store linear RGBE as two opaque planes so WebP never premultiplies by the exponent."""
     rgb = np.maximum(rgb, 0)
     height, width, _ = rgb.shape
     peak = np.max(rgb, axis=2)
@@ -76,31 +76,11 @@ def write_hdr(path, rgb, *, mantissa_bits=8):
     rgbe[:, :, :3] = np.clip(values, 0, 255).astype(np.uint8)
     rgbe[:, :, 3] = np.where(scale > 0, np.clip(exponent + 128, 1, 255), 0)
 
-    with path.open("wb") as stream:
-        stream.write(f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n".encode())
-        scanline = bytes((2, 2, width >> 8, width & 255))
-        for row in rgbe[::-1]:
-            stream.write(scanline)
-            for channel in row.T:
-                data = channel.tobytes()
-                # A repetition of at least four bytes is worth a separate RLE packet.
-                equal = np.flatnonzero(np.diff(channel))
-                edges = np.r_[0, equal + 1, width]
-                runs = np.flatnonzero(np.diff(edges) >= 4)
-                pos = 0
-                for start, stop in zip(edges[runs].tolist(), edges[runs + 1].tolist()):
-                    while pos < start:
-                        count = min(start - pos, 128)
-                        stream.write(bytes((count,)) + data[pos:pos + count])
-                        pos += count
-                    while pos < stop:
-                        count = min(stop - pos, 127)
-                        stream.write(bytes((128 + count, data[pos])))
-                        pos += count
-                while pos < width:
-                    count = min(width - pos, 128)
-                    stream.write(bytes((count,)) + data[pos:pos + count])
-                    pos += count
+    rgbe = rgbe[::-1]
+    planes = np.concatenate((rgbe[:, :, :3], np.repeat(rgbe[:, :, 3:], 3, axis=2)))
+    ppm = f"P6\n{width} {height * 2}\n255\n".encode() + planes.tobytes()
+    subprocess.run(["cwebp", "-quiet", "-lossless", "-m", "6", "-o", str(path), "--", "-"],
+                   input=ppm, check=True)
 
 
 def oidn_denoise(rgb):
@@ -348,7 +328,7 @@ def render_environment(scene, output):
     pub.aim(obj, obj.location + Vector((1, 0, 0)))
     scene.render.resolution_x, scene.render.resolution_y = 1024, 512
     scene.cycles.samples = 256
-    linear_render(scene, output / "pub_env.hdr")
+    linear_render(scene, output / "pub_env.hdr.webp")
     scene.camera = previous_camera
     bpy.data.objects.remove(obj, do_unlink=True)
     bpy.data.collections.remove(root.collection)
@@ -425,7 +405,7 @@ def bake_lightmap(scene, static, dynamic, output, samples, supersample):
         result = result.reshape(ATLAS_SIZE, supersample, ATLAS_SIZE, supersample, 3).mean((1, 3))
     # Cycles bakes outgoing radiance from unit white diffuse. Three's light map
     # expects irradiance and applies the Lambert 1/pi factor in its shader.
-    write_hdr(output / "pub_lightmap.hdr", result * pi, mantissa_bits=6)
+    write_hdr(output / "pub_lightmap.hdr.webp", result * pi, mantissa_bits=6)
     bpy.data.images.remove(image)
     remove_proxy(proxy)
     for obj in dynamic:
@@ -903,7 +883,7 @@ def manifest(scene, shots, doors):
     return {
         "version": 1,
         "coordinateSystem": "right-handed Y-up meters",
-        "model": "jabriels-pub.glb",
+        "model": "jabriels-pub.glb.gz",
         "cameras": {key: camera_pose(camera) for key, camera in shots.items()},
         "inspectOffsets": {
             "tap": {"position": [0, 0.10, -0.43], "target": [0, 0.015, 0]},
@@ -919,12 +899,12 @@ def manifest(scene, shots, doors):
         "tapLenses": [f"TapLens_{index}" for index in range(6)],
         "chalkboardFace": board.name,
         "lightmap": {
-            "uri": "pub_lightmap.hdr", "size": [2048, 2048], "texCoord": 1, "flipY": False,
+            "uri": "pub_lightmap.hdr.webp", "size": [2048, 2048], "texCoord": 1, "flipY": False,
             "colorSpace": "LinearSRGBColorSpace", "pass": "Diffuse Direct + Indirect",
             "meshes": sorted(obj.name for obj in scene.objects if obj.get("lightmap")),
         },
         "environment": {
-            "uri": "pub_env.hdr", "size": [1024, 512], "flipY": True,
+            "uri": "pub_env.hdr.webp", "size": [1024, 512], "flipY": True,
             "mapping": "EquirectangularReflectionMapping",
             "position": y_up((pub.TAP_CENTER, 0.82, 1.35)), "usage": "specular",
         },

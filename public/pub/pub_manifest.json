@@ -1,7 +1,7 @@
 {
     "version": 1,
     "coordinateSystem": "right-handed Y-up meters",
-    "model": "jabriels-pub.glb",
+    "model": "jabriels-pub.glb.gz",
     "cameras": {
         "overview": {
             "node": "Three_quarter_overview",
@@ -92,7 +92,7 @@
     "tapLenses": ["TapLens_0", "TapLens_1", "TapLens_2", "TapLens_3", "TapLens_4", "TapLens_5"],
     "chalkboardFace": "Chalkboard_Face",
     "lightmap": {
-        "uri": "pub_lightmap.hdr",
+        "uri": "pub_lightmap.hdr.webp",
         "size": [2048, 2048],
         "texCoord": 1,
         "flipY": false,
@@ -216,7 +216,7 @@
         ]
     },
     "environment": {
-        "uri": "pub_env.hdr",
+        "uri": "pub_env.hdr.webp",
         "size": [1024, 512],
         "flipY": true,
         "mapping": "EquirectangularReflectionMapping",

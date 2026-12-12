@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
 import sharp from "sharp";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { rasterizeAtlas } from "./pub_atlas.mjs";
@@ -13,7 +14,7 @@ const { MeshoptEncoder, MeshoptSimplifier } = await import(pathToFileURL(require
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 
 const [input, output] = process.argv.slice(2);
-assert(input && output, "Usage: node scripts/blender/pack_pub.mjs blender.glb production.glb");
+assert(input && output, "Usage: node scripts/blender/pack_pub.mjs blender.glb production.glb.gz");
 const source = await readFile(input);
 const jsonLength = source.readUInt32LE(12);
 const gltf = JSON.parse(source.toString("utf8", 20, 20 + jsonLength));
@@ -280,7 +281,14 @@ for (const [index, image] of gltf.images.entries()) {
         const roughness = image.name?.endsWith("_ORM");
         const normal = image.name?.endsWith("_Normal");
         const sourceImage = sharp(original);
-        if (/^(Oiled_cabinet_oak|Worn_stained_plank_floor|Weathered_painted_lime_plaster|Smoke-aged_ceiling_plaster)_/.test(image.name)) {
+        if (roughness) {
+            // Keep the tap bridge's fine highlights at the original brass resolution.
+            let width = 384;
+            if (image.name.startsWith("Brushed_brass_")) width = 1536;
+            else if (image.name.startsWith("Worn_lacquered_oak_plank_bar_top_")) width = 1024;
+            else if (/^(Oiled_cabinet_oak|Worn_oak_cabinet_panels|Water-spotted_brushed_stainless_steel)_/.test(image.name)) width = 480;
+            sourceImage.resize({ width, withoutEnlargement: true });
+        } else if (/^(Oiled_cabinet_oak|Worn_stained_plank_floor|Weathered_painted_lime_plaster|Smoke-aged_ceiling_plaster)_/.test(image.name)) {
             sourceImage.resize({ width: image.name.startsWith("Oiled_cabinet_oak") ? 1024 : 768, withoutEnlargement: true });
         } else if (image.name?.endsWith("_Anisotropy")) {
             sourceImage.resize({ width: 768, withoutEnlargement: true });
@@ -324,5 +332,6 @@ const binHeader = Buffer.alloc(8);
 binHeader.writeUInt32LE(length);
 binHeader.write("BIN\0", 4);
 const result = Buffer.concat([header, json, Buffer.alloc(jsonPad, 32), binHeader, ...parts]);
-await writeFile(output, result);
-console.log({ inputBytes: source.length, outputBytes: result.length, textureBytes, triangles });
+const payload = output.endsWith(".gz") ? gzipSync(result, { level: 9 }) : result;
+await writeFile(output, payload);
+console.log({ inputBytes: source.length, outputBytes: payload.length, textureBytes, triangles });

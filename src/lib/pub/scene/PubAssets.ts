@@ -14,6 +14,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import type { PubStationId } from "../types";
+import { HDR_STRIP_ROWS, unpackPubHDR } from "./PubHDR";
 
 type XYZ = [number, number, number];
 export type PubCameraId = PubStationId | "overview";
@@ -29,8 +30,8 @@ export type PubManifest = {
     coolerBackgroundStock: string;
     tapLenses: string[];
     chalkboardFace: string;
-    lightmap: { uri: string; texCoord: number; flipY: boolean; meshes: string[] };
-    environment: { uri: string; flipY: boolean };
+    lightmap: { uri: string; size: [number, number]; texCoord: number; flipY: boolean; meshes: string[] };
+    environment: { uri: string; size: [number, number]; flipY: boolean };
     lookDevelopment: { exposureEV: number };
 };
 
@@ -70,6 +71,27 @@ async function download(uri: string, signal: AbortSignal, report: (fraction: num
     return bytes.buffer;
 }
 
+async function decodeLighting(buffer: ArrayBuffer, size: [number, number], signal: AbortSignal) {
+    const bitmap = await createImageBitmap(new Blob([buffer], { type: "image/webp" }), { colorSpaceConversion: "none" });
+    const canvas = document.createElement("canvas");
+    try {
+        signal.throwIfAborted();
+        const [width, height] = size;
+        if (bitmap.width !== width || bitmap.height !== height * 2) throw new Error("Invalid pub lighting dimensions");
+        canvas.width = width;
+        canvas.height = HDR_STRIP_ROWS;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new Error("Could not read pub lighting");
+        return unpackPubHDR(width, height, (y, count) => {
+            context.drawImage(bitmap, 0, -y);
+            return context.getImageData(0, 0, width, count).data;
+        });
+    } finally {
+        bitmap.close();
+        canvas.width = 0;
+    }
+}
+
 export async function loadPubAssets(signal: AbortSignal, report: (fraction: number) => void) {
     const response = await fetch(`${assetBase}pub_manifest.json`, { signal });
     if (!response.ok) throw new Error("Could not open the pub manifest");
@@ -77,14 +99,23 @@ export async function loadPubAssets(signal: AbortSignal, report: (fraction: numb
     if (manifest.version !== 1) throw new Error("Unsupported pub manifest version");
     const progress = [0, 0, 0];
     report(0.03);
-    const [model, light, reflection] = await Promise.all(
-        [manifest.model, manifest.lightmap.uri, manifest.environment.uri].map((uri, index) =>
-            download(uri, signal, (fraction) => {
-                progress[index] = fraction;
-                report(0.03 + (progress[0] + progress[1] + progress[2]) * 0.27);
-            }),
-        ),
-    );
+    const get = (uri: string, index: number) =>
+        download(uri, signal, (fraction) => {
+            progress[index] = fraction;
+            report(0.03 + (progress[0] + progress[1] + progress[2]) * 0.27);
+        });
+    const [model, light, reflection] = await Promise.all([
+        get(manifest.model, 0).then((bytes) => {
+            // Some hosts already serve the gzip file with Content-Encoding.
+            const magic = new Uint8Array(bytes);
+            if (magic[0] !== 0x1f || magic[1] !== 0x8b) return bytes;
+            const compressed = new Response(bytes).body;
+            if (!compressed) throw new Error("Missing pub model");
+            return new Response(compressed.pipeThrough(new DecompressionStream("gzip"), { signal })).arrayBuffer();
+        }),
+        get(manifest.lightmap.uri, 1).then((bytes) => decodeLighting(bytes, manifest.lightmap.size, signal)),
+        get(manifest.environment.uri, 2).then((bytes) => decodeLighting(bytes, manifest.environment.size, signal)),
+    ]);
     return { manifest, model, light, reflection };
 }
 
