@@ -1,6 +1,6 @@
 ---
 name: spaceradio-3d-spaces
-description: Aesthetic, interaction, and Astro SPA engineering standards for interactive 3D showcases on spacerad.io (such as the Beer Log 3D Pub). Read alongside the project's installed threejs-* skills before designing or building any 3D showcase page.
+description: Use when designing, building, or profiling interactive 3D showcases on spacerad.io, including the Pub. Covers camera framing, contextual HUDs, input, gameplay, and Astro navigation. Read alongside the relevant installed threejs-* skills.
 ---
 
 # spacerad.io 3D Spaces Standard
@@ -21,16 +21,21 @@ A 3D showcase on `spacerad.io` must feel like an immersive, modern architectural
   - Use `THREE.AgXToneMapping` (matching Blender Cycles AgX Base Contrast), `THREE.SRGBColorSpace`, and native WebGL2 MSAA (`antialias: true`) with max texture anisotropy (`renderer.capabilities.getMaxAnisotropy()`) so wood grain and metal stay crisp at grazing angles.
   - Prefer offline Cycles Diffuse-only linear HDR GI lightmaps (UV2) + baked per-material ORM/Normal maps + a custom Cycles-rendered equirectangular pub reflection `.hdr` (`PMREMGenerator`), stripping duplicate IBL diffuse (`iblIrradiance`) on lightmapped static meshes so shadows never wash out.
   - **Zero `UnrealBloomPass`**, **zero low-res blurry `transmission` on display cooler doors**, and **zero hover light flashing**. Keep lighting rock-solid and physically grounded.
-- **Editorial UI chrome**: Floating controls must use `spacerad.io` CSS tokens (`src/styles/_tokens.scss`), muted glass translucency (`backdrop-filter: blur`), and clean typography. Never add arcade HUD clutter, FPS crosshairs, or bouncy game popups.
+- **Contextual HUD**. For each state, identify what the player is looking at, what they need to decide, and when each prompt can disappear. Use a full scene reference to judge placement and scale. A crop can guide typography and icon treatment. Share site tokens (`src/styles/_tokens.scss`), type, keycaps, and icons across stations. In the Pub, keep primary actions beside their objects and stack secondary hints at the lower right.
 
-## 2. Spatial Interaction Grammar (POI -> Enter -> Expand -> Exit)
+## 2. Design each station around the player's task
 
-Never force WASD or free-roam walking for a web showcase. Use a 3-level camera-guided state machine:
+Start with a wide overview, spatial labels, and subtle hover highlights. Guide the camera between stations without requiring free roaming. Reuse the room's canvas, renderer, and camera. As the camera moves closer, keep landmarks visible on desktop and mobile. During glass selection and pouring, frame the tap, glass, and counter together.
 
-1. **Level 0 — Overview**: Wide framed view of the whole showcase with gentle pointer parallax (subtle, damped, clamped). Distinct clickable Points of Interest (POIs) show calm hover highlights and spatial labels with item counts (e.g., `Tap Line · 6`, `Beer Fridge · 4`, `House Board · 2`).
-2. **Level 1 — Enter & Expand POI**: Clicking a POI smoothly interpolates camera position and look-at target (`THREE.Timer` + frame-rate independent exponential damping) into a close-up, front-facing browse view and triggers physical expansion (e.g., swinging the glass fridge door open so the fridge fills the frame as an interactive shelf). Support keyboard/button/wheel browsing when a POI holds many items.
-3. **Level 2 — Inspect Item**: Clicking a single object (tap lens, bottle, can, chalkboard item) spotlights or slides it forward slightly and opens the bilingual detail card (desktop side card, mobile bottom sheet).
-4. **Clean Exit everywhere**: `Esc`, clicking a clear `← Overview` control, or clicking empty background steps back cleanly (`Inspect` -> `POI` -> `Overview`) and resets physical expansion (e.g., closing the fridge door).
+- **Browse and inspect.** Let players select bottles and chalk entries directly. The board already lists the drinks. Reveal bilingual details on inspection and keep the surrounding items visible.
+- **Compare and act.** Keep tap badges clickable alongside the compact comparison list. Preserve tasting notes. Support keyboard and wheel browsing and show the scroll hint over the list. Once the player chooses a beer, let the glasses show the available sizes. Keep the current action discoverable even when the pointer leaves the object.
+- **Return.** Give each state a clear next step back via `Esc` and a visible control. Restore the previous selection and camera framing. Reset physical changes such as an open fridge door when leaving the station.
+
+### Input and feedback
+
+Define which input owns the selection before wiring up events. In the glass picker, mouse hover previews a glass. Leaving restores the keyboard marker. Keyboard confirmation uses the stored selection even during a preview. A click or tap confirms the pointed glass directly. Provide a touch path for every action without requiring hover. Define how a held action ends on release, cancellation, or focus loss.
+
+Simulate cues that help players time an action, such as rising foam and the last drops after release. Judge every nonempty pour against the chosen glass size. If a spill looks unconvincing, omit the effect and keep the overfill verdict. Apply capped rewards only on consumption. Let players discard and retry immediately.
 
 ## 3. Accessibility, Reduced Motion & Fallback
 
@@ -48,3 +53,9 @@ Never force WASD or free-roam walking for a web showcase. Use a 3-level camera-g
   - Dispose every geometry, material, texture, `PMREMGenerator`, `WebGLRenderTarget`, `ResizeObserver`, and `renderer.dispose()`.
 - **Theme subscription cleanup**: Subscribe via `onThemeChange()` from `src/stores/theme.ts` and call its returned disposer on teardown.
 - **Strict public-only content schema**: Keep all authored entries inside `src/content/collections/` validated by `.strict()` schemas in `src/utils/collectionSchema.ts`. Never leak private log metadata (dates, venues, coordinates) and never fabricate logos for items that lack verified artwork.
+
+## 5. Verify the experience
+
+- **Startup.** Use `scripts/pub-profile.mjs` for the Pub. Measure time to the first successful interaction separately from steady-state frame rate. Before choosing compression, caching, or LOD, isolate request waiting, first byte, body transfer, decoding, GPU preparation, and first visible frame. Report cache state, network conditions, and whether the run used a local build or the deployed site.
+- **Visual checks.** Compare the same camera views before and after asset changes. Check the first visible HUD text on direct entry and after Astro navigation. Verify the rendered glyphs, since a declared font can still fall back.
+- **Working files.** Keep plans, prototypes, screenshots, and profiling reports in Orca scratch or a temporary directory. For local artifacts inside the repo, verify the path with `git check-ignore` first. Keep process notes out of tracked `docs/`.

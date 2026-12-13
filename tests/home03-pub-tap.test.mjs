@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
 import test from "node:test";
 import { baseURL } from "./helpers/browser.mjs";
 import { launchNavigationBrowser } from "./helpers/navigation-browser.mjs";
@@ -26,20 +28,33 @@ test("Tap Line pours, retries and serves a drink in the original pub", async () 
         await page.locator(".tap-line dialog").waitFor({ state: "hidden" });
         await press("Enter");
         await stage("size");
-        await press("a");
-        assert.equal(await page.locator('.cup[aria-pressed="true"]').getAttribute("data-size"), "0.5");
+        const half = page.getByRole("button", { name: /Half pint/i });
+        const pint = page.getByRole("button", { name: /^Pint/i });
+        await half.hover();
         await press("d");
+        await page.mouse.move(0, 0);
+        assert.equal(await pint.getAttribute("aria-pressed"), "true");
+        await press("a");
+        await pint.hover();
+        await press("e");
+        await stage("ready");
+        await press("Escape");
+        await stage("size");
+        assert.equal(await half.getAttribute("aria-pressed"), "true", "E should confirm the keyboard choice during mouse preview");
+        await pint.click();
+        await stage("ready");
+        await press("Escape");
+        await stage("size");
+        assert.equal(await pint.getAttribute("aria-pressed"), "true", "clicking should confirm the pointed glass");
         await press("e");
         await page.locator(".cue").waitFor();
-        await page.keyboard.down("e");
-        await stage("pouring");
-        await page.waitForTimeout(550);
-        await page.keyboard.up("e");
+        await page.keyboard.press("e", { delay: 550 });
         await page.locator('[data-quality="short"]').waitFor();
         await press("x");
         await stage("ready");
         assert.equal(await page.locator(".gain-hud").count(), 0);
         await page.keyboard.down("e");
+        await stage("pouring");
         await page.locator('[data-quality="foam"]').waitFor();
         await page.keyboard.up("e");
         await press("Escape");
@@ -59,6 +74,45 @@ test("Tap Line pours, retries and serves a drink in the original pub", async () 
         }
         assert.equal(await canvas.evaluate((node) => node === document.querySelector(".beer-pub canvas")), true);
         assert.deepEqual(errors, []);
+    } finally {
+        await browser.close();
+    }
+});
+
+test("pour audio stays quiet on cancellation and fades out on release", async () => {
+    const browser = await launchNavigationBrowser();
+    try {
+        const page = await browser.newPage();
+        const source = await readFile(new URL("../src/lib/pub/TapAudio.ts", import.meta.url), "utf8");
+        const levels = await page.evaluate(
+            async (url) => {
+                const { createTapAudio } = await import(url);
+                const rate = 48000;
+                const context = new OfflineAudioContext(1, rate, rate);
+                window.AudioContext = new Proxy(AudioContext, { construct: () => context });
+                const audio = createTapAudio({ sound: true });
+                audio.unlock();
+                audio.pour(1);
+                audio.stop();
+                const retry = context.suspend(0.25);
+                const release = context.suspend(0.75);
+                const rendering = context.startRendering();
+                await retry;
+                audio.pour(1);
+                await context.resume();
+                await release;
+                audio.stop();
+                await context.resume();
+                const samples = (await rendering).getChannelData(0);
+                const peak = (from, to) => samples.subarray(from * rate, to * rate).reduce((max, x) => Math.max(max, Math.abs(x)), 0);
+                return { cancelled: peak(0, 0.24), onset: peak(0.25, 0.45), pour: peak(0.5, 0.74), fading: peak(0.78, 0.8), stopped: peak(0.9, 1) };
+            },
+            `data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString("base64")}`,
+        );
+        assert.equal(levels.cancelled, 0);
+        assert.ok(levels.pour > 0 && levels.onset < levels.pour * 2, "the opening transient must not overpower the pour");
+        assert.ok(levels.fading > 0 && levels.fading < levels.pour, "release should leave a soft tail");
+        assert.equal(levels.stopped, 0);
     } finally {
         await browser.close();
     }
